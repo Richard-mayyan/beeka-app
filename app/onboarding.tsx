@@ -1,29 +1,28 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  Dimensions,
   Pressable,
   FlatList,
-  Platform,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   interpolate,
   Extrapolation,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useUser } from "@/src/context/UserContext";
-import Colors from "@/constants/colors";
-import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
+import { useTheme } from "@/src/context/ThemeContext";
+import { WARAColors } from "@/constants/colors";
+import { Ionicons } from "@expo/vector-icons";
+import { Dimensions } from "react-native";
 
-const { width, height } = Dimensions.get("window");
+const { width } = Dimensions.get("window");
 
 const SLIDES = [
   {
@@ -31,31 +30,37 @@ const SLIDES = [
     title: "La force du\nlion, chez vous",
     subtitle: "Commandez vos plats préférés auprès des meilleurs restaurants de Ouagadougou.",
     icon: "restaurant-outline" as const,
-    iconLib: "Ionicons",
-    gradient: ["#1A3A2A", "#0F1A14"] as const,
-    accentColor: Colors.wara.accentGold,
+    accentKey: "accentGold" as keyof WARAColors,
   },
   {
     id: "2",
     title: "Envoyez tout,\npartout en ville",
     subtitle: "Confiez vos colis à nos livreurs de confiance. Rapide, sûr, fiable.",
     icon: "cube-outline" as const,
-    iconLib: "Ionicons",
-    gradient: ["#2A1A0F", "#0F1A14"] as const,
-    accentColor: Colors.wara.accentTerracotta,
+    accentKey: "accentTerracotta" as keyof WARAColors,
   },
   {
     id: "3",
     title: "Suivez en\ntemps réel",
     subtitle: "Tracez chaque commande en direct. Votre livreur sous les yeux, à chaque instant.",
     icon: "location-outline" as const,
-    iconLib: "Ionicons",
-    gradient: ["#0F2A1A", "#0F1A14"] as const,
-    accentColor: Colors.wara.success,
+    accentKey: "success" as keyof WARAColors,
   },
 ];
 
-function SlideItem({ item, index, scrollX }: { item: typeof SLIDES[0]; index: number; scrollX: Animated.SharedValue<number> }) {
+function SlideItem({
+  item,
+  index,
+  scrollX,
+  C,
+}: {
+  item: typeof SLIDES[0];
+  index: number;
+  scrollX: Animated.SharedValue<number>;
+  C: WARAColors;
+}) {
+  const accentColor = C[item.accentKey] as string;
+
   const animatedStyle = useAnimatedStyle(() => {
     const inputRange = [(index - 1) * width, index * width, (index + 1) * width];
     const opacity = interpolate(scrollX.value, inputRange, [0, 1, 0], Extrapolation.CLAMP);
@@ -70,19 +75,30 @@ function SlideItem({ item, index, scrollX }: { item: typeof SLIDES[0]; index: nu
   });
 
   return (
-    <View style={[styles.slide, { width }]}>
-      <LinearGradient colors={item.gradient} style={StyleSheet.absoluteFill} />
-
-      <Animated.View style={[styles.iconContainer, iconAnimatedStyle]}>
-        <View style={[styles.iconBg, { borderColor: item.accentColor + "40", backgroundColor: item.accentColor + "15" }]}>
-          <Ionicons name={item.icon as any} size={80} color={item.accentColor} />
+    <View style={{ width, flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32 }}>
+      <Animated.View style={[{ alignItems: "center", justifyContent: "center", marginBottom: 48 }, iconAnimatedStyle]}>
+        <View
+          style={{
+            width: 160,
+            height: 160,
+            borderRadius: 40,
+            borderWidth: 1,
+            borderColor: accentColor + "40",
+            backgroundColor: accentColor + "15",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons name={item.icon} size={80} color={accentColor} />
         </View>
-        <View style={[styles.iconGlow, { backgroundColor: item.accentColor + "20" }]} />
       </Animated.View>
-
-      <Animated.View style={[styles.textContainer, animatedStyle]}>
-        <Text style={styles.slideTitle}>{item.title}</Text>
-        <Text style={styles.slideSubtitle}>{item.subtitle}</Text>
+      <Animated.View style={[{ alignItems: "center", gap: 16 }, animatedStyle]}>
+        <Text style={{ fontFamily: "Syne_700Bold", fontSize: 36, color: C.textPrimary, textAlign: "center", lineHeight: 44 }}>
+          {item.title}
+        </Text>
+        <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 16, color: C.textSecondary, textAlign: "center", lineHeight: 24, paddingHorizontal: 8 }}>
+          {item.subtitle}
+        </Text>
       </Animated.View>
     </View>
   );
@@ -91,14 +107,10 @@ function SlideItem({ item, index, scrollX }: { item: typeof SLIDES[0]; index: nu
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { completeOnboarding } = useUser();
+  const { C, isDark } = useTheme();
   const [currentIndex, setCurrentIndex] = useState(0);
   const flatListRef = useRef<FlatList>(null);
   const scrollX = useSharedValue(0);
-
-  const logoScale = useSharedValue(1);
-  const logoStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: logoScale.value }],
-  }));
 
   const handleNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -120,14 +132,21 @@ export default function OnboardingScreen() {
   const isLast = currentIndex === SLIDES.length - 1;
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
-        <Animated.View style={[styles.logoRow, logoStyle]}>
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>WARA</Text>
-          </View>
-          <Text style={styles.logoTagline}>La force du lion</Text>
-        </Animated.View>
+    <View style={{ flex: 1, backgroundColor: C.bgPrimary }}>
+      <LinearGradient
+        colors={isDark ? ["#1A3A2A", C.bgPrimary] : [C.bgCard, C.bgPrimary]}
+        style={StyleSheet.absoluteFill}
+      />
+
+      <View style={{ alignItems: "center", paddingTop: insets.top + 24, paddingBottom: 16, gap: 6 }}>
+        <View style={{ backgroundColor: C.accentGold, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 12 }}>
+          <Text style={{ fontFamily: "Syne_800ExtraBold", fontSize: 32, color: C.bgPrimary, letterSpacing: 4 }}>
+            WARA
+          </Text>
+        </View>
+        <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.textSecondary, letterSpacing: 1.5, textTransform: "uppercase" }}>
+          La force du lion
+        </Text>
       </View>
 
       <FlatList
@@ -144,167 +163,52 @@ export default function OnboardingScreen() {
         }}
         scrollEventThrottle={16}
         renderItem={({ item, index }) => (
-          <SlideItem item={item} index={index} scrollX={scrollX} />
+          <SlideItem item={item} index={index} scrollX={scrollX} C={C} />
         )}
       />
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.dots}>
-          {SLIDES.map((_, i) => {
-            const isActive = i === currentIndex;
-            return (
-              <View
-                key={i}
-                style={[
-                  styles.dot,
-                  {
-                    width: isActive ? 24 : 8,
-                    backgroundColor: isActive ? Colors.wara.accentGold : Colors.wara.border,
-                  },
-                ]}
-              />
-            );
-          })}
+      <View style={{ paddingHorizontal: 32, paddingBottom: insets.bottom + 24, gap: 20, alignItems: "center" }}>
+        <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+          {SLIDES.map((_, i) => (
+            <View
+              key={i}
+              style={{
+                width: i === currentIndex ? 24 : 8,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: i === currentIndex ? C.accentGold : C.border,
+              }}
+            />
+          ))}
         </View>
 
         <Pressable
           onPress={handleNext}
-          style={({ pressed }) => [
-            styles.nextButton,
-            { backgroundColor: Colors.wara.accentGold, opacity: pressed ? 0.85 : 1 },
-          ]}
+          style={({ pressed }) => ({
+            width: "100%",
+            height: 56,
+            borderRadius: 16,
+            backgroundColor: C.accentGold,
+            alignItems: "center",
+            justifyContent: "center",
+            flexDirection: "row",
+            gap: 8,
+            opacity: pressed ? 0.85 : 1,
+          })}
         >
           {isLast ? (
-            <Text style={styles.nextButtonText}>Commencer</Text>
+            <Text style={{ fontFamily: "Syne_700Bold", fontSize: 18, color: C.bgPrimary }}>Commencer</Text>
           ) : (
-            <Ionicons name="arrow-forward" size={24} color={Colors.wara.bgPrimary} />
+            <Ionicons name="arrow-forward" size={24} color={C.bgPrimary} />
           )}
         </Pressable>
 
         {!isLast && (
-          <Pressable onPress={handleGetStarted} style={styles.skipButton}>
-            <Text style={styles.skipText}>Ignorer</Text>
+          <Pressable onPress={handleGetStarted} style={{ padding: 8 }}>
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 15, color: C.textSecondary }}>Ignorer</Text>
           </Pressable>
         )}
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.wara.bgPrimary,
-  },
-  header: {
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingBottom: 16,
-  },
-  logoRow: {
-    alignItems: "center",
-    gap: 6,
-  },
-  logoBadge: {
-    backgroundColor: Colors.wara.accentGold,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 12,
-  },
-  logoText: {
-    fontFamily: "Syne_800ExtraBold",
-    fontSize: 32,
-    color: Colors.wara.bgPrimary,
-    letterSpacing: 4,
-  },
-  logoTagline: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 13,
-    color: Colors.wara.textSecondary,
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-  },
-  slide: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 32,
-  },
-  iconContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 48,
-    position: "relative",
-  },
-  iconBg: {
-    width: 160,
-    height: 160,
-    borderRadius: 40,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconGlow: {
-    position: "absolute",
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    zIndex: -1,
-  },
-  textContainer: {
-    alignItems: "center",
-    gap: 16,
-  },
-  slideTitle: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 36,
-    color: Colors.wara.textPrimary,
-    textAlign: "center",
-    lineHeight: 44,
-  },
-  slideSubtitle: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 16,
-    color: Colors.wara.textSecondary,
-    textAlign: "center",
-    lineHeight: 24,
-    paddingHorizontal: 8,
-  },
-  footer: {
-    paddingHorizontal: 32,
-    gap: 20,
-    alignItems: "center",
-  },
-  dots: {
-    flexDirection: "row",
-    gap: 6,
-    alignItems: "center",
-  },
-  dot: {
-    height: 8,
-    borderRadius: 4,
-    transition: "width 0.3s",
-  },
-  nextButton: {
-    width: "100%",
-    height: 56,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    gap: 8,
-  },
-  nextButtonText: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 18,
-    color: Colors.wara.bgPrimary,
-  },
-  skipButton: {
-    padding: 8,
-  },
-  skipText: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 15,
-    color: Colors.wara.textSecondary,
-  },
-});

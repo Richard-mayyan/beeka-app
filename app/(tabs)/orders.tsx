@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -12,21 +12,76 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { useOrders } from "@/src/context/OrderContext";
+import { useTheme } from "@/src/context/ThemeContext";
+import { WARAColors } from "@/constants/colors";
 import { formatFCFA, Order } from "@/src/data/mock";
-import Colors from "@/constants/colors";
 import { Ionicons } from "@expo/vector-icons";
 
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  confirmed: { label: "Confirmée", color: Colors.wara.accentGold },
-  preparing: { label: "En préparation", color: Colors.wara.accentTerracotta },
-  delivering: { label: "En livraison", color: "#6B9EFF" },
-  delivered: { label: "Livré", color: Colors.wara.success },
-  pending: { label: "En attente", color: Colors.wara.textSecondary },
-};
+const createStyles = (C: WARAColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: C.bgPrimary },
+    header: {
+      paddingHorizontal: 20, paddingBottom: 16, backgroundColor: C.bgPrimary,
+      gap: 16, borderBottomWidth: 1, borderBottomColor: C.border,
+    },
+    headerTitle: { fontFamily: "Syne_700Bold", fontSize: 28, color: C.textPrimary },
+    tabs: {
+      flexDirection: "row", backgroundColor: C.bgCard,
+      borderRadius: 12, padding: 4, gap: 4,
+    },
+    tab: {
+      flex: 1, paddingVertical: 10, borderRadius: 9,
+      alignItems: "center", justifyContent: "center",
+      flexDirection: "row", gap: 6,
+    },
+    tabActive: { backgroundColor: C.bgElevated },
+    tabText: { fontFamily: "DMSans_500Medium", fontSize: 14, color: C.textSecondary },
+    tabTextActive: { color: C.textPrimary },
+    tabBadge: {
+      backgroundColor: C.accentGold, borderRadius: 10,
+      minWidth: 20, height: 20, alignItems: "center",
+      justifyContent: "center", paddingHorizontal: 6,
+    },
+    tabBadgeText: { fontFamily: "Syne_700Bold", fontSize: 11, color: C.bgPrimary },
+    list: { padding: 16, gap: 12 },
+    orderCard: {
+      backgroundColor: C.bgCard, borderRadius: 20, padding: 16,
+      borderWidth: 1, borderColor: C.border, gap: 12,
+      overflow: "hidden", position: "relative",
+    },
+    orderCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+    restaurantName: { fontFamily: "Syne_600SemiBold", fontSize: 17, color: C.textPrimary },
+    orderDate: { fontFamily: "DMSans_400Regular", fontSize: 12, color: C.textSecondary, marginTop: 2 },
+    divider: { height: 1, backgroundColor: C.border },
+    orderItems: { gap: 4 },
+    itemsText: { fontFamily: "DMSans_400Regular", fontSize: 14, color: C.textSecondary, lineHeight: 20 },
+    totalText: { fontFamily: "SpaceMono_400Regular", fontSize: 16, color: C.textPrimary },
+    reorderButton: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
+    reorderText: { fontFamily: "DMSans_500Medium", fontSize: 14, color: C.textSecondary },
+    emptyState: { alignItems: "center", paddingTop: 80, gap: 16, paddingHorizontal: 32 },
+    emptyTitle: { fontFamily: "Syne_700Bold", fontSize: 20, color: C.textPrimary, textAlign: "center" },
+    emptySubtitle: { fontFamily: "DMSans_400Regular", fontSize: 15, color: C.textSecondary, textAlign: "center" },
+    emptyBtn: {
+      backgroundColor: C.accentGold, paddingHorizontal: 24,
+      paddingVertical: 14, borderRadius: 14, marginTop: 8,
+    },
+    emptyBtnText: { fontFamily: "Syne_700Bold", fontSize: 16, color: C.bgPrimary },
+  });
 
-function OrderCard({ order, index }: { order: Order; index: number }) {
+function getStatusConfig(status: string, C: WARAColors) {
+  const map: Record<string, { label: string; color: string }> = {
+    confirmed: { label: "Confirmée", color: C.accentGold },
+    preparing: { label: "En préparation", color: C.accentTerracotta },
+    delivering: { label: "En livraison", color: "#6B9EFF" },
+    delivered: { label: "Livré", color: C.success },
+    pending: { label: "En attente", color: C.textSecondary },
+  };
+  return map[status] ?? { label: status, color: C.textSecondary };
+}
+
+function OrderCard({ order, index, C, styles }: { order: Order; index: number; C: WARAColors; styles: any }) {
   const isActive = order.status !== "delivered";
-  const status = STATUS_LABELS[order.status] ?? { label: order.status, color: Colors.wara.textSecondary };
+  const status = getStatusConfig(order.status, C);
 
   return (
     <Animated.View entering={FadeInDown.delay(index * 70).springify()}>
@@ -37,15 +92,15 @@ function OrderCard({ order, index }: { order: Order; index: number }) {
         }}
         style={({ pressed }) => [styles.orderCard, pressed && { opacity: 0.85 }]}
       >
-        {isActive && <View style={[styles.activePulse, { backgroundColor: status.color + "30" }]} />}
+        {isActive && <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 20, backgroundColor: status.color + "15" }} />}
         <View style={styles.orderCardTop}>
           <View>
             <Text style={styles.restaurantName}>{order.restaurantName}</Text>
             <Text style={styles.orderDate}>{order.date}</Text>
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: status.color + "20" }]}>
-            <View style={[styles.statusDot, { backgroundColor: status.color }]} />
-            <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, backgroundColor: status.color + "20" }}>
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: status.color }} />
+            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: status.color }}>{status.label}</Text>
           </View>
         </View>
 
@@ -59,14 +114,14 @@ function OrderCard({ order, index }: { order: Order; index: number }) {
         </View>
 
         {isActive ? (
-          <View style={styles.trackButton}>
-            <Ionicons name="location-outline" size={16} color={Colors.wara.accentGold} />
-            <Text style={styles.trackButtonText}>Suivre ma commande</Text>
-            <Ionicons name="chevron-forward" size={14} color={Colors.wara.accentGold} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: C.accentGold + "15", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <Ionicons name="location-outline" size={16} color={C.accentGold} />
+            <Text style={{ fontFamily: "DMSans_700Bold", fontSize: 14, color: C.accentGold, flex: 1 }}>Suivre ma commande</Text>
+            <Ionicons name="chevron-forward" size={14} color={C.accentGold} />
           </View>
         ) : (
           <View style={styles.reorderButton}>
-            <Ionicons name="refresh-outline" size={16} color={Colors.wara.textSecondary} />
+            <Ionicons name="refresh-outline" size={16} color={C.textSecondary} />
             <Text style={styles.reorderText}>Recommander</Text>
           </View>
         )}
@@ -78,6 +133,8 @@ function OrderCard({ order, index }: { order: Order; index: number }) {
 export default function OrdersScreen() {
   const insets = useSafeAreaInsets();
   const { orders } = useOrders();
+  const { C } = useTheme();
+  const styles = useMemo(() => createStyles(C), [C]);
   const [activeTab, setActiveTab] = useState<"active" | "past">("active");
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
@@ -85,24 +142,18 @@ export default function OrdersScreen() {
 
   const activeOrders = orders.filter((o) => o.status !== "delivered");
   const pastOrders = orders.filter((o) => o.status === "delivered");
-
   const displayedOrders = activeTab === "active" ? activeOrders : pastOrders;
 
   return (
-    <View style={[styles.container]}>
+    <View style={styles.container}>
       <View style={[styles.header, { paddingTop: topPadding + 16 }]}>
         <Text style={styles.headerTitle}>Mes commandes</Text>
         <View style={styles.tabs}>
           <Pressable
-            onPress={() => {
-              setActiveTab("active");
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }}
+            onPress={() => { setActiveTab("active"); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
             style={[styles.tab, activeTab === "active" && styles.tabActive]}
           >
-            <Text style={[styles.tabText, activeTab === "active" && styles.tabTextActive]}>
-              En cours
-            </Text>
+            <Text style={[styles.tabText, activeTab === "active" && styles.tabTextActive]}>En cours</Text>
             {activeOrders.length > 0 && (
               <View style={styles.tabBadge}>
                 <Text style={styles.tabBadgeText}>{activeOrders.length}</Text>
@@ -110,15 +161,10 @@ export default function OrdersScreen() {
             )}
           </Pressable>
           <Pressable
-            onPress={() => {
-              setActiveTab("past");
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }}
+            onPress={() => { setActiveTab("past"); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
             style={[styles.tab, activeTab === "past" && styles.tabActive]}
           >
-            <Text style={[styles.tabText, activeTab === "past" && styles.tabTextActive]}>
-              Passées
-            </Text>
+            <Text style={[styles.tabText, activeTab === "past" && styles.tabTextActive]}>Passées</Text>
           </Pressable>
         </View>
       </View>
@@ -130,14 +176,12 @@ export default function OrdersScreen() {
       >
         {displayedOrders.length === 0 ? (
           <View style={styles.emptyState}>
-            <Ionicons name="receipt-outline" size={56} color={Colors.wara.textSecondary} />
+            <Ionicons name="receipt-outline" size={56} color={C.textSecondary} />
             <Text style={styles.emptyTitle}>
               {activeTab === "active" ? "Aucune commande en cours" : "Aucune commande passée"}
             </Text>
             <Text style={styles.emptySubtitle}>
-              {activeTab === "active"
-                ? "Passez votre première commande !"
-                : "Vos commandes passées apparaîtront ici"}
+              {activeTab === "active" ? "Passez votre première commande !" : "Vos commandes passées apparaîtront ici"}
             </Text>
             {activeTab === "active" && (
               <Pressable onPress={() => router.push("/(tabs)")} style={styles.emptyBtn}>
@@ -147,200 +191,10 @@ export default function OrdersScreen() {
           </View>
         ) : (
           displayedOrders.map((order, index) => (
-            <OrderCard key={order.id} order={order} index={index} />
+            <OrderCard key={order.id} order={order} index={index} C={C} styles={styles} />
           ))
         )}
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.wara.bgPrimary,
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    backgroundColor: Colors.wara.bgPrimary,
-    gap: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.wara.border,
-  },
-  headerTitle: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 28,
-    color: Colors.wara.textPrimary,
-  },
-  tabs: {
-    flexDirection: "row",
-    backgroundColor: Colors.wara.bgCard,
-    borderRadius: 12,
-    padding: 4,
-    gap: 4,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    gap: 6,
-  },
-  tabActive: {
-    backgroundColor: Colors.wara.bgElevated,
-  },
-  tabText: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 14,
-    color: Colors.wara.textSecondary,
-  },
-  tabTextActive: {
-    color: Colors.wara.textPrimary,
-  },
-  tabBadge: {
-    backgroundColor: Colors.wara.accentGold,
-    borderRadius: 10,
-    minWidth: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 6,
-  },
-  tabBadgeText: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 11,
-    color: Colors.wara.bgPrimary,
-  },
-  list: {
-    padding: 16,
-    gap: 12,
-  },
-  orderCard: {
-    backgroundColor: Colors.wara.bgCard,
-    borderRadius: 20,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: Colors.wara.border,
-    gap: 12,
-    overflow: "hidden",
-    position: "relative",
-  },
-  activePulse: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: 20,
-  },
-  orderCardTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-  },
-  restaurantName: {
-    fontFamily: "Syne_600SemiBold",
-    fontSize: 17,
-    color: Colors.wara.textPrimary,
-  },
-  orderDate: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 12,
-    color: Colors.wara.textSecondary,
-    marginTop: 2,
-  },
-  statusBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  statusText: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 12,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: Colors.wara.border,
-  },
-  orderItems: {
-    gap: 4,
-  },
-  itemsText: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 14,
-    color: Colors.wara.textSecondary,
-    lineHeight: 20,
-  },
-  totalText: {
-    fontFamily: "SpaceMono_400Regular",
-    fontSize: 16,
-    color: Colors.wara.textPrimary,
-  },
-  trackButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: Colors.wara.accentGold + "15",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  trackButtonText: {
-    fontFamily: "DMSans_700Bold",
-    fontSize: 14,
-    color: Colors.wara.accentGold,
-    flex: 1,
-  },
-  reorderButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 4,
-  },
-  reorderText: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 14,
-    color: Colors.wara.textSecondary,
-  },
-  emptyState: {
-    alignItems: "center",
-    paddingTop: 80,
-    gap: 16,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 20,
-    color: Colors.wara.textPrimary,
-    textAlign: "center",
-  },
-  emptySubtitle: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 15,
-    color: Colors.wara.textSecondary,
-    textAlign: "center",
-  },
-  emptyBtn: {
-    backgroundColor: Colors.wara.accentGold,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 14,
-    marginTop: 8,
-  },
-  emptyBtnText: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 16,
-    color: Colors.wara.bgPrimary,
-  },
-});

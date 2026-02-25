@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -7,574 +7,285 @@ import {
   Platform,
   ScrollView,
   Linking,
-  Image,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
+  FadeInDown,
+  FadeInUp,
   useSharedValue,
   useAnimatedStyle,
   withRepeat,
   withTiming,
-  FadeInDown,
-  withSpring,
+  withSequence,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useOrders } from "@/src/context/OrderContext";
-import { formatFCFA } from "@/src/data/mock";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/src/context/ThemeContext";
+import { WARAColors } from "@/constants/colors";
+import { LIVREURS, formatFCFA } from "@/src/data/mock";
 import { Ionicons } from "@expo/vector-icons";
 
-const STATUS_STEPS = [
-  { key: "confirmed", label: "Commande confirmée", icon: "checkmark-circle" as const },
-  { key: "preparing", label: "En préparation", icon: "restaurant" as const },
-  { key: "delivering", label: "Livreur en route", icon: "bicycle" as const },
-  { key: "delivered", label: "Livré", icon: "home" as const },
+const ORDER_STEPS = [
+  { key: "confirmed", label: "Commande confirmée", icon: "checkmark-circle-outline" as const },
+  { key: "preparing", label: "En préparation", icon: "restaurant-outline" as const },
+  { key: "delivering", label: "En livraison", icon: "bicycle-outline" as const },
+  { key: "delivered", label: "Livré", icon: "home-outline" as const },
 ];
 
-const STATUS_ORDER = ["confirmed", "preparing", "delivering", "delivered"];
+const createStyles = (C: WARAColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: C.bgPrimary },
+    header: {
+      flexDirection: "row", alignItems: "center", gap: 14,
+      paddingHorizontal: 20, paddingBottom: 16,
+      borderBottomWidth: 1, borderBottomColor: C.border,
+    },
+    backBtn: {
+      width: 42, height: 42, borderRadius: 21,
+      backgroundColor: C.bgCard, alignItems: "center", justifyContent: "center",
+      borderWidth: 1, borderColor: C.border,
+    },
+    headerTitle: { fontFamily: "Syne_700Bold", fontSize: 22, color: C.textPrimary },
+    headerSubtitle: { fontFamily: "DMSans_400Regular", fontSize: 13, color: C.textSecondary },
+    mapSection: { height: 200, position: "relative", backgroundColor: C.bgCard },
+    mapFallback: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8 },
+    mapFallbackText: { fontFamily: "DMSans_400Regular", fontSize: 14, color: C.textSecondary },
+    etaBanner: {
+      position: "absolute", bottom: 16, left: 16, right: 16,
+      backgroundColor: C.bgElevated, borderRadius: 14,
+      borderWidth: 1, borderColor: C.border,
+      flexDirection: "row", alignItems: "center", padding: 12, gap: 10,
+    },
+    etaTime: { fontFamily: "SpaceMono_400Regular", fontSize: 20, color: C.accentGold },
+    etaLabel: { fontFamily: "DMSans_400Regular", fontSize: 13, color: C.textSecondary },
+    statusSection: { padding: 20, gap: 0 },
+    statusSectionTitle: { fontFamily: "Syne_700Bold", fontSize: 18, color: C.textPrimary, marginBottom: 16 },
+    stepRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, minHeight: 56 },
+    stepIconWrap: { alignItems: "center", gap: 0 },
+    stepConnector: { width: 2, flex: 1, minHeight: 20 },
+    stepLabel: { fontFamily: "DMSans_500Medium", fontSize: 15, paddingTop: 8, flex: 1 },
+    livreurCard: {
+      marginHorizontal: 20, marginBottom: 20,
+      backgroundColor: C.bgCard, borderRadius: 20, padding: 16,
+      borderWidth: 1, borderColor: C.border, gap: 12,
+    },
+    livreurSectionTitle: { fontFamily: "Syne_700Bold", fontSize: 18, color: C.textPrimary },
+    livreurAvatar: {
+      width: 52, height: 52, borderRadius: 26,
+      backgroundColor: C.bgElevated, alignItems: "center", justifyContent: "center",
+      borderWidth: 1, borderColor: C.border,
+    },
+    livreurName: { fontFamily: "Syne_600SemiBold", fontSize: 16, color: C.textPrimary },
+    ratingRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+    ratingText: { fontFamily: "SpaceMono_400Regular", fontSize: 12, color: C.accentGold },
+    actionBtns: { flexDirection: "row", gap: 10 },
+    actionBtn: {
+      flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+      paddingVertical: 14, borderRadius: 14,
+      borderWidth: 1, borderColor: C.border,
+    },
+    actionBtnText: { fontFamily: "DMSans_700Bold", fontSize: 14, color: C.textPrimary },
+    orderSummary: { marginHorizontal: 20, marginBottom: 20, gap: 12 },
+    summaryTitle: { fontFamily: "Syne_700Bold", fontSize: 18, color: C.textPrimary },
+    summaryCard: {
+      backgroundColor: C.bgCard, borderRadius: 16, padding: 16,
+      borderWidth: 1, borderColor: C.border, gap: 8,
+    },
+    summaryRow: { flexDirection: "row", justifyContent: "space-between" },
+    summaryLabel: { fontFamily: "DMSans_400Regular", fontSize: 14, color: C.textSecondary },
+    summaryValue: { fontFamily: "DMSans_500Medium", fontSize: 14, color: C.textPrimary },
+    summaryTotal: { fontFamily: "Syne_700Bold", fontSize: 16, color: C.textPrimary },
+    summaryTotalValue: { fontFamily: "SpaceMono_400Regular", fontSize: 17, color: C.accentGold },
+    divider: { height: 1, backgroundColor: C.border },
+    homeBtn: {
+      marginHorizontal: 20, height: 54, borderRadius: 16,
+      flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+      backgroundColor: C.bgCard, borderWidth: 1, borderColor: C.border, marginBottom: 32,
+    },
+    homeBtnText: { fontFamily: "Syne_700Bold", fontSize: 16, color: C.textPrimary },
+  });
 
-function StatusStep({ step, currentStatus, index }: { step: typeof STATUS_STEPS[0]; currentStatus: string; index: number }) {
-  const currentIdx = STATUS_ORDER.indexOf(currentStatus);
-  const stepIdx = STATUS_ORDER.indexOf(step.key);
-  const isCompleted = stepIdx < currentIdx;
-  const isActive = stepIdx === currentIdx;
-  const isPending = stepIdx > currentIdx;
-
-  const pulseScale = useSharedValue(1);
-
+function PulsingDot({ color, size = 12 }: { color: string; size?: number }) {
+  const scale = useSharedValue(1);
   useEffect(() => {
-    if (isActive) {
-      pulseScale.value = withRepeat(withTiming(1.15, { duration: 800 }), -1, true);
-    }
-  }, [isActive]);
-
-  const pulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulseScale.value }],
-  }));
-
+    scale.value = withRepeat(
+      withSequence(withTiming(1.4, { duration: 800 }), withTiming(1, { duration: 800 })),
+      -1
+    );
+  }, []);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
-    <Animated.View entering={FadeInDown.delay(index * 80).springify()} style={styles.statusStep}>
-      <View style={styles.statusLeft}>
-        <Animated.View
-          style={[
-            styles.statusIcon,
-            isCompleted && styles.statusIconCompleted,
-            isActive && styles.statusIconActive,
-            isPending && styles.statusIconPending,
-            isActive && pulseStyle,
-          ]}
-        >
-          <Ionicons
-            name={step.icon}
-            size={18}
-            color={isCompleted ? Colors.wara.bgPrimary : isActive ? Colors.wara.bgPrimary : Colors.wara.textSecondary}
-          />
-        </Animated.View>
-        {index < STATUS_STEPS.length - 1 && (
-          <View style={[styles.statusLine, isCompleted && styles.statusLineCompleted]} />
-        )}
-      </View>
-      <View style={styles.statusContent}>
-        <Text style={[styles.statusLabel, isActive && styles.statusLabelActive, isPending && styles.statusLabelPending]}>
-          {step.label}
-        </Text>
-        {isActive && (
-          <View style={styles.activeIndicator}>
-            <View style={styles.activeIndicatorDot} />
-            <Text style={styles.activeIndicatorText}>En cours</Text>
-          </View>
-        )}
-      </View>
-    </Animated.View>
+    <Animated.View style={[style, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]} />
   );
 }
+
+const STATUS_ORDER = ["confirmed", "preparing", "delivering", "delivered"];
 
 export default function TrackingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { getOrderById } = useOrders();
-  const order = getOrderById(id);
-  const [countdown, setCountdown] = useState(18);
+  const { C } = useTheme();
+  const styles = useMemo(() => createStyles(C), [C]);
+  const { orders, updateOrderStatus } = useOrders();
+
+  const order = orders.find((o) => o.id === id);
+  const livreur = LIVREURS[Math.floor(Math.random() * LIVREURS.length)];
+
+  const topPadding = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPadding = Platform.OS === "web" ? 34 : 0;
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCountdown((c) => Math.max(0, c - 1));
-    }, 60000);
-    return () => clearInterval(timer);
-  }, []);
+    if (!order || order.status === "delivered") return;
+    const currentIdx = STATUS_ORDER.indexOf(order.status);
+    if (currentIdx < STATUS_ORDER.length - 1) {
+      const timer = setTimeout(() => {
+        updateOrderStatus(id, STATUS_ORDER[currentIdx + 1] as any);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }, 6000);
+      return () => clearTimeout(timer);
+    }
+  }, [order?.status]);
 
   if (!order) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.emptyState}>
-          <Ionicons name="receipt-outline" size={56} color={Colors.wara.textSecondary} />
-          <Text style={styles.emptyText}>Commande introuvable</Text>
-          <Pressable onPress={() => router.back()} style={styles.backCta}>
-            <Text style={styles.backCtaText}>Retour</Text>
-          </Pressable>
-        </View>
+      <View style={[styles.container, { alignItems: "center", justifyContent: "center", gap: 12 }]}>
+        <Ionicons name="receipt-outline" size={56} color={C.textSecondary} />
+        <Text style={styles.headerTitle}>Commande introuvable</Text>
+        <Pressable onPress={() => router.replace("/(tabs)/orders")}>
+          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 15, color: C.accentGold }}>Voir mes commandes</Text>
+        </Pressable>
       </View>
     );
   }
 
-  const statusIdx = STATUS_ORDER.indexOf(order.status);
+  const currentStatusIdx = STATUS_ORDER.indexOf(order.status);
+  const isDelivered = order.status === "delivered";
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.push("/(tabs)")}
-          style={styles.headerBackBtn}
-        >
-          <Ionicons name="close" size={22} color={Colors.wara.textPrimary} />
+    <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: topPadding + 16 }]}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color={C.textPrimary} />
         </Pressable>
-        <Text style={styles.headerTitle}>Suivi de commande</Text>
-        <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.headerTitle}>{order.restaurantName}</Text>
+          <Text style={styles.headerSubtitle}>Commande #{order.id.slice(-6).toUpperCase()}</Text>
+        </View>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: bottomPadding + 40 }}
+        contentInsetAdjustmentBehavior="automatic"
       >
-        <View style={styles.mapPlaceholder}>
-          <LinearGradient
-            colors={["#0F2A1A", "#1A3A2A"]}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.mapContent}>
-            <View style={styles.mapPin}>
-              <Ionicons name="location" size={28} color={Colors.wara.accentGold} />
-            </View>
-            <Text style={styles.mapLabel}>Carte de suivi en direct</Text>
-            <View style={styles.mapRiderDot}>
-              <Ionicons name="bicycle" size={20} color={Colors.wara.textPrimary} />
-            </View>
+        <View style={styles.mapSection}>
+          <View style={styles.mapFallback}>
+            <Ionicons name="location" size={48} color={C.accentGold} />
+            <Text style={styles.mapFallbackText}>Carte de livraison</Text>
           </View>
-          {order.status !== "delivered" && (
-            <Animated.View
-              entering={FadeInDown.springify()}
-              style={styles.etaBadge}
-            >
-              <Text style={styles.etaLabel}>Livraison estimée</Text>
-              <Text style={styles.etaTime}>{countdown} min</Text>
+          {!isDelivered && (
+            <Animated.View entering={FadeInUp.springify()} style={styles.etaBanner}>
+              <PulsingDot color={C.accentGold} size={10} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.etaLabel}>Temps estimé d'arrivée</Text>
+                <Text style={styles.etaTime}>{livreur.eta}</Text>
+              </View>
+              <Ionicons name="bicycle" size={28} color={C.accentGold} />
             </Animated.View>
           )}
         </View>
 
-        <View style={styles.statusCard}>
-          <Text style={styles.sectionTitle}>Statut de la commande</Text>
-          <View style={styles.statusList}>
-            {STATUS_STEPS.map((step, index) => (
-              <StatusStep
-                key={step.key}
-                step={step}
-                currentStatus={order.status}
-                index={index}
-              />
-            ))}
-          </View>
+        <View style={styles.statusSection}>
+          <Text style={styles.statusSectionTitle}>Suivi de commande</Text>
+          {ORDER_STEPS.map((step, i) => {
+            const isDone = i <= currentStatusIdx;
+            const isCurrent = i === currentStatusIdx;
+            const color = isDone ? C.accentGold : C.border;
+            return (
+              <View key={step.key} style={styles.stepRow}>
+                <View style={styles.stepIconWrap}>
+                  {isCurrent && !isDelivered ? (
+                    <PulsingDot color={C.accentGold} size={24} />
+                  ) : (
+                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: isDone ? C.accentGold + "20" : C.bgCard, borderWidth: 1.5, borderColor: color, alignItems: "center", justifyContent: "center" }}>
+                      <Ionicons name={isDone ? "checkmark" : step.icon} size={13} color={color} />
+                    </View>
+                  )}
+                  {i < ORDER_STEPS.length - 1 && (
+                    <View style={[styles.stepConnector, { backgroundColor: i < currentStatusIdx ? C.accentGold : C.border }]} />
+                  )}
+                </View>
+                <Text style={[styles.stepLabel, { color: isDone ? C.textPrimary : C.textSecondary }]}>
+                  {step.label}
+                </Text>
+              </View>
+            );
+          })}
         </View>
 
-        {order.livreur && (
-          <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.livreurCard}>
-            <View style={styles.livreurHeader}>
-              <Text style={styles.sectionTitle}>Votre livreur</Text>
-              <View style={styles.livreurRating}>
-                <Ionicons name="star" size={14} color={Colors.wara.accentGold} />
-                <Text style={styles.livreurRatingText}>{order.livreur.rating}</Text>
-              </View>
-            </View>
-            <View style={styles.livreurInfo}>
+        {!isDelivered && (
+          <Animated.View entering={FadeInDown.springify()} style={styles.livreurCard}>
+            <Text style={styles.livreurSectionTitle}>Votre livreur</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <View style={styles.livreurAvatar}>
-                <Ionicons name="person" size={30} color={Colors.wara.textSecondary} />
+                <Ionicons name="person" size={28} color={C.textSecondary} />
               </View>
-              <View style={styles.livreurDetails}>
-                <Text style={styles.livreurName}>{order.livreur.name}</Text>
-                <View style={styles.livreurMeta}>
-                  <Ionicons name="bicycle-outline" size={14} color={Colors.wara.textSecondary} />
-                  <Text style={styles.livreurVehicle}>{order.livreur.vehicle}</Text>
-                  <Text style={styles.livreurEta}>· Arrivée dans {order.livreur.eta}</Text>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.livreurName}>{livreur.name}</Text>
+                <View style={styles.ratingRow}>
+                  <Ionicons name="star" size={13} color={C.accentGold} />
+                  <Text style={styles.ratingText}>{livreur.rating}</Text>
+                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.textSecondary }}>
+                    {" "}· {livreur.vehicle}
+                  </Text>
                 </View>
               </View>
-              <View style={styles.livreurActions}>
-                <Pressable
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    Linking.openURL(`tel:${order.livreur?.phone}`);
-                  }}
-                  style={[styles.actionBtn, { backgroundColor: Colors.wara.success + "20" }]}
-                >
-                  <Ionicons name="call" size={20} color={Colors.wara.success} />
-                </Pressable>
-                <Pressable
-                  onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
-                  style={[styles.actionBtn, { backgroundColor: Colors.wara.accentGold + "20" }]}
-                >
-                  <Ionicons name="chatbubble" size={20} color={Colors.wara.accentGold} />
-                </Pressable>
+              <View style={{ backgroundColor: C.bgElevated, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: C.border }}>
+                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: C.textSecondary }}>Plaque</Text>
+                <Text style={{ fontFamily: "SpaceMono_400Regular", fontSize: 14, color: C.accentGold }}>{livreur.plate}</Text>
               </View>
+            </View>
+            <View style={styles.actionBtns}>
+              <Pressable onPress={() => Linking.openURL(`tel:${livreur.phone}`)} style={[styles.actionBtn, { backgroundColor: C.success + "15", borderColor: C.success + "40" }]}>
+                <Ionicons name="call-outline" size={18} color={C.success} />
+                <Text style={[styles.actionBtnText, { color: C.success }]}>Appeler</Text>
+              </Pressable>
+              <Pressable style={[styles.actionBtn, { backgroundColor: C.accentGold + "15", borderColor: C.accentGold + "40" }]}>
+                <Ionicons name="chatbubble-outline" size={18} color={C.accentGold} />
+                <Text style={[styles.actionBtnText, { color: C.accentGold }]}>Message</Text>
+              </Pressable>
             </View>
           </Animated.View>
         )}
 
-        <Animated.View entering={FadeInDown.delay(300).springify()} style={styles.orderSummaryCard}>
-          <Text style={styles.sectionTitle}>Votre commande</Text>
-          <Text style={styles.orderRestaurant}>{order.restaurantName}</Text>
-          {order.items.map((item, i) => (
-            <View key={i} style={styles.orderItem}>
-              <Text style={styles.orderItemQty}>{item.quantity}x</Text>
-              <Text style={styles.orderItemName}>{item.name}</Text>
-              <Text style={styles.orderItemPrice}>{formatFCFA(item.price * item.quantity)}</Text>
+        <View style={styles.orderSummary}>
+          <Text style={styles.summaryTitle}>Récapitulatif</Text>
+          <View style={styles.summaryCard}>
+            {order.items.map((item) => (
+              <View key={item.id} style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>{item.quantity}× {item.name}</Text>
+                <Text style={styles.summaryValue}>{formatFCFA(item.price * item.quantity)}</Text>
+              </View>
+            ))}
+            <View style={styles.divider} />
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryTotal}>Total payé</Text>
+              <Text style={styles.summaryTotalValue}>{formatFCFA(order.total)}</Text>
             </View>
-          ))}
-          <View style={styles.orderTotalRow}>
-            <Text style={styles.orderTotalLabel}>Total</Text>
-            <Text style={styles.orderTotalValue}>{formatFCFA(order.total)}</Text>
           </View>
-        </Animated.View>
+        </View>
+
+        {isDelivered && (
+          <Animated.View entering={FadeInDown.springify()}>
+            <Pressable onPress={() => router.replace("/(tabs)")} style={styles.homeBtn}>
+              <Ionicons name="home-outline" size={20} color={C.textPrimary} />
+              <Text style={styles.homeBtnText}>Retour à l'accueil</Text>
+            </Pressable>
+          </Animated.View>
+        )}
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.wara.bgPrimary,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.wara.border,
-    gap: 12,
-  },
-  headerBackBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.wara.bgCard,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 20,
-    color: Colors.wara.textPrimary,
-    flex: 1,
-  },
-  orderId: {
-    fontFamily: "SpaceMono_400Regular",
-    fontSize: 12,
-    color: Colors.wara.textSecondary,
-  },
-  mapPlaceholder: {
-    height: 220,
-    position: "relative",
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  mapContent: {
-    alignItems: "center",
-    gap: 8,
-  },
-  mapPin: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: Colors.wara.accentGold + "20",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: Colors.wara.accentGold + "40",
-  },
-  mapLabel: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 14,
-    color: Colors.wara.textSecondary,
-  },
-  mapRiderDot: {
-    position: "absolute",
-    right: -80,
-    top: -20,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.wara.accentTerracotta,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  etaBadge: {
-    position: "absolute",
-    bottom: 16,
-    right: 20,
-    backgroundColor: Colors.wara.bgElevated,
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: Colors.wara.border,
-    alignItems: "center",
-  },
-  etaLabel: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 11,
-    color: Colors.wara.textSecondary,
-  },
-  etaTime: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 22,
-    color: Colors.wara.accentGold,
-  },
-  statusCard: {
-    margin: 16,
-    backgroundColor: Colors.wara.bgCard,
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: Colors.wara.border,
-    gap: 20,
-  },
-  sectionTitle: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 18,
-    color: Colors.wara.textPrimary,
-  },
-  statusList: {
-    gap: 0,
-  },
-  statusStep: {
-    flexDirection: "row",
-    gap: 14,
-    minHeight: 56,
-  },
-  statusLeft: {
-    alignItems: "center",
-    width: 40,
-  },
-  statusIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.wara.bgElevated,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: Colors.wara.border,
-  },
-  statusIconCompleted: {
-    backgroundColor: Colors.wara.success,
-    borderColor: Colors.wara.success,
-  },
-  statusIconActive: {
-    backgroundColor: Colors.wara.accentGold,
-    borderColor: Colors.wara.accentGold,
-  },
-  statusIconPending: {
-    opacity: 0.5,
-  },
-  statusLine: {
-    flex: 1,
-    width: 2,
-    backgroundColor: Colors.wara.border,
-    marginVertical: 4,
-  },
-  statusLineCompleted: {
-    backgroundColor: Colors.wara.success,
-  },
-  statusContent: {
-    flex: 1,
-    paddingTop: 10,
-    paddingBottom: 16,
-    gap: 4,
-  },
-  statusLabel: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 15,
-    color: Colors.wara.textPrimary,
-  },
-  statusLabelActive: {
-    fontFamily: "DMSans_700Bold",
-    color: Colors.wara.accentGold,
-  },
-  statusLabelPending: {
-    color: Colors.wara.textSecondary,
-  },
-  activeIndicator: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  activeIndicatorDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Colors.wara.accentGold,
-  },
-  activeIndicatorText: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 12,
-    color: Colors.wara.accentGold,
-  },
-  livreurCard: {
-    marginHorizontal: 16,
-    marginBottom: 12,
-    backgroundColor: Colors.wara.bgCard,
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: Colors.wara.border,
-    gap: 16,
-  },
-  livreurHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  livreurRating: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: Colors.wara.accentGold + "15",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-  },
-  livreurRatingText: {
-    fontFamily: "SpaceMono_400Regular",
-    fontSize: 13,
-    color: Colors.wara.accentGold,
-  },
-  livreurInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  livreurAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: Colors.wara.bgElevated,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: Colors.wara.border,
-  },
-  livreurDetails: {
-    flex: 1,
-    gap: 4,
-  },
-  livreurName: {
-    fontFamily: "Syne_600SemiBold",
-    fontSize: 16,
-    color: Colors.wara.textPrimary,
-  },
-  livreurMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  livreurVehicle: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 13,
-    color: Colors.wara.textSecondary,
-  },
-  livreurEta: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 13,
-    color: Colors.wara.textSecondary,
-  },
-  livreurActions: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  actionBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  orderSummaryCard: {
-    marginHorizontal: 16,
-    marginBottom: 12,
-    backgroundColor: Colors.wara.bgCard,
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: Colors.wara.border,
-    gap: 12,
-  },
-  orderRestaurant: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 15,
-    color: Colors.wara.accentGold,
-  },
-  orderItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 4,
-  },
-  orderItemQty: {
-    fontFamily: "SpaceMono_400Regular",
-    fontSize: 13,
-    color: Colors.wara.accentGold,
-    width: 28,
-  },
-  orderItemName: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 14,
-    color: Colors.wara.textPrimary,
-    flex: 1,
-  },
-  orderItemPrice: {
-    fontFamily: "SpaceMono_400Regular",
-    fontSize: 13,
-    color: Colors.wara.textSecondary,
-  },
-  orderTotalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: Colors.wara.border,
-    paddingTop: 12,
-    marginTop: 4,
-  },
-  orderTotalLabel: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 16,
-    color: Colors.wara.textPrimary,
-  },
-  orderTotalValue: {
-    fontFamily: "SpaceMono_400Regular",
-    fontSize: 16,
-    color: Colors.wara.accentGold,
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-  },
-  emptyText: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 16,
-    color: Colors.wara.textSecondary,
-  },
-  backCta: {
-    backgroundColor: Colors.wara.accentGold,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  backCtaText: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 16,
-    color: Colors.wara.bgPrimary,
-  },
-});

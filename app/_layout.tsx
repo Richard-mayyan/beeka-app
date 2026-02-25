@@ -5,6 +5,7 @@ import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
+import { ThemeProvider, useTheme } from "@/src/context/ThemeContext";
 import { UserProvider, useUser } from "@/src/context/UserContext";
 import { CartProvider } from "@/src/context/CartContext";
 import { OrderProvider } from "@/src/context/OrderContext";
@@ -20,16 +21,14 @@ import {
   DMSans_500Medium,
   DMSans_700Bold,
 } from "@expo-google-fonts/dm-sans";
-import {
-  SpaceMono_400Regular,
-} from "@expo-google-fonts/space-mono";
+import { SpaceMono_400Regular } from "@expo-google-fonts/space-mono";
 import { View } from "react-native";
-import Colors from "@/constants/colors";
 
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
   const { isLoggedIn, hasSeenOnboarding, isLoading } = useUser();
+  const { C, isDark } = useTheme();
 
   useEffect(() => {
     if (!isLoading) {
@@ -45,35 +44,31 @@ function RootLayoutNav() {
   if (isLoading) return null;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.wara.bgPrimary } }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-      <Stack.Screen name="auth" options={{ headerShown: false, gestureEnabled: false }} />
-      <Stack.Screen
-        name="restaurant/[id]"
-        options={{
+    <>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <Stack
+        screenOptions={{
           headerShown: false,
-          animation: "slide_from_bottom",
-          presentation: "modal",
+          contentStyle: { backgroundColor: C.bgPrimary },
         }}
-      />
-      <Stack.Screen
-        name="cart"
-        options={{
-          headerShown: false,
-          animation: "slide_from_bottom",
-          presentation: "modal",
-        }}
-      />
-      <Stack.Screen
-        name="tracking/[id]"
-        options={{
-          headerShown: false,
-          animation: "slide_from_bottom",
-          presentation: "modal",
-        }}
-      />
-    </Stack>
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="auth" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen
+          name="restaurant/[id]"
+          options={{ headerShown: false, animation: "slide_from_bottom", presentation: "modal" }}
+        />
+        <Stack.Screen
+          name="cart"
+          options={{ headerShown: false, animation: "slide_from_bottom", presentation: "modal" }}
+        />
+        <Stack.Screen
+          name="tracking/[id]"
+          options={{ headerShown: false, animation: "slide_from_bottom", presentation: "modal" }}
+        />
+      </Stack>
+    </>
   );
 }
 
@@ -89,21 +84,22 @@ export default function RootLayout() {
   });
 
   if (!fontsLoaded) {
-    return <View style={{ flex: 1, backgroundColor: Colors.wara.bgPrimary }} />;
+    return <View style={{ flex: 1, backgroundColor: "#0F1A14" }} />;
   }
 
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView style={{ flex: 1 }}>
-          <UserProvider>
-            <CartProvider>
-              <OrderProvider>
-                <StatusBar style="light" />
-                <RootLayoutNav />
-              </OrderProvider>
-            </CartProvider>
-          </UserProvider>
+          <ThemeProvider>
+            <UserProvider>
+              <CartProvider>
+                <OrderProvider>
+                  <RootLayoutNav />
+                </OrderProvider>
+              </CartProvider>
+            </UserProvider>
+          </ThemeProvider>
         </GestureHandlerRootView>
       </QueryClientProvider>
     </ErrorBoundary>

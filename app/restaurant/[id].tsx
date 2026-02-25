@@ -1,526 +1,295 @@
-import React, { useState, useRef } from "react";
+import React, { useMemo } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Pressable,
   Image,
   Dimensions,
-  FlatList,
-  Platform,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withSequence,
-  withTiming,
   FadeInDown,
   useAnimatedScrollHandler,
+  useSharedValue,
+  useAnimatedStyle,
   interpolate,
   Extrapolation,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useCart } from "@/src/context/CartContext";
-import {
-  RESTAURANTS,
-  MENU_ITEMS,
-  getMenuForRestaurant,
-  getRestaurantById,
-  formatFCFA,
-  MenuItem,
-} from "@/src/data/mock";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/src/context/ThemeContext";
+import { WARAColors } from "@/constants/colors";
+import { RESTAURANTS, MENU_ITEMS, formatFCFA } from "@/src/data/mock";
 import { Ionicons } from "@expo/vector-icons";
 
-const { width, height } = Dimensions.get("window");
-const HERO_HEIGHT = 280;
+const { width } = Dimensions.get("window");
+const HEADER_HEIGHT = 280;
 
-function AddButton({ item, restaurantId, restaurantName }: { item: MenuItem; restaurantId: string; restaurantName: string }) {
-  const { items, addItem, updateQuantity } = useCart();
-  const cartItem = items.find((i) => i.id === item.id);
-  const scale = useSharedValue(1);
-  const bgScale = useSharedValue(1);
-
-  const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const bgStyle = useAnimatedStyle(() => ({ transform: [{ scale: bgScale.value }] }));
-
-  const handleAdd = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    scale.value = withSequence(withSpring(1.3), withSpring(1));
-    bgScale.value = withSequence(withSpring(1.15), withSpring(1));
-    addItem(item, restaurantId, restaurantName);
-  };
-
-  if (cartItem && cartItem.quantity > 0) {
-    return (
-      <View style={styles.quantityControl}>
-        <Pressable
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            updateQuantity(item.id, cartItem.quantity - 1);
-          }}
-          style={styles.qtyButton}
-        >
-          <Ionicons name="remove" size={16} color={Colors.wara.textPrimary} />
-        </Pressable>
-        <Text style={styles.qtyText}>{cartItem.quantity}</Text>
-        <Pressable
-          onPress={handleAdd}
-          style={[styles.qtyButton, { backgroundColor: Colors.wara.accentGold }]}
-        >
-          <Ionicons name="add" size={16} color={Colors.wara.bgPrimary} />
-        </Pressable>
-      </View>
-    );
-  }
-
-  return (
-    <Animated.View style={bgStyle}>
-      <Pressable onPress={handleAdd} style={styles.addButton}>
-        <Animated.View style={animStyle}>
-          <Ionicons name="add" size={20} color={Colors.wara.bgPrimary} />
-        </Animated.View>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-function MenuItemCard({ item, restaurantId, restaurantName, index }: { item: MenuItem; restaurantId: string; restaurantName: string; index: number }) {
-  return (
-    <Animated.View entering={FadeInDown.delay(index * 50).springify()} style={styles.menuItemCard}>
-      <View style={styles.menuItemInfo}>
-        <View style={styles.menuItemTexts}>
-          {item.isPopular && (
-            <View style={styles.itemPopularBadge}>
-              <Text style={styles.itemPopularText}>Populaire</Text>
-            </View>
-          )}
-          <Text style={styles.menuItemName}>{item.name}</Text>
-          <Text style={styles.menuItemDesc} numberOfLines={2}>{item.description}</Text>
-          <Text style={styles.menuItemPrice}>{formatFCFA(item.price)}</Text>
-        </View>
-      </View>
-      <View style={styles.menuItemRight}>
-        <Image source={{ uri: item.image }} style={styles.menuItemImage} />
-        <AddButton item={item} restaurantId={restaurantId} restaurantName={restaurantName} />
-      </View>
-    </Animated.View>
-  );
-}
+const createStyles = (C: WARAColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: C.bgPrimary },
+    heroImage: { width, height: HEADER_HEIGHT, position: "absolute", top: 0 },
+    backBtn: {
+      position: "absolute", zIndex: 30,
+      width: 42, height: 42, borderRadius: 21,
+      backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center",
+    },
+    infoCard: {
+      backgroundColor: C.bgPrimary, borderTopLeftRadius: 28, borderTopRightRadius: 28,
+      paddingTop: 24, paddingHorizontal: 20, gap: 12,
+    },
+    name: { fontFamily: "Syne_800ExtraBold", fontSize: 28, color: C.textPrimary },
+    cuisine: { fontFamily: "DMSans_400Regular", fontSize: 15, color: C.textSecondary },
+    statsRow: { flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" },
+    statChip: {
+      flexDirection: "row", alignItems: "center", gap: 5,
+      backgroundColor: C.bgCard, paddingHorizontal: 10, paddingVertical: 6,
+      borderRadius: 20, borderWidth: 1, borderColor: C.border,
+    },
+    statText: { fontFamily: "DMSans_400Regular", fontSize: 13, color: C.textSecondary },
+    statValue: { fontFamily: "SpaceMono_400Regular", fontSize: 13, color: C.textPrimary },
+    menuTitle: {
+      fontFamily: "Syne_700Bold", fontSize: 22, color: C.textPrimary,
+      paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12,
+    },
+    menuItem: {
+      backgroundColor: C.bgCard, borderRadius: 16, overflow: "hidden",
+      borderWidth: 1, borderColor: C.border, marginHorizontal: 20, marginBottom: 12,
+      flexDirection: "row", alignItems: "center",
+    },
+    menuItemImage: { width: 100, height: 100 },
+    menuItemInfo: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 6 },
+    menuItemName: { fontFamily: "Syne_600SemiBold", fontSize: 16, color: C.textPrimary },
+    menuItemDesc: { fontFamily: "DMSans_400Regular", fontSize: 13, color: C.textSecondary, lineHeight: 18 },
+    menuItemBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    menuItemPrice: { fontFamily: "SpaceMono_400Regular", fontSize: 15, color: C.accentGold },
+    addButtonInactive: {
+      width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center",
+      backgroundColor: C.bgElevated, borderWidth: 1, borderColor: C.border,
+    },
+    addButtonActive: {
+      width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center",
+      backgroundColor: C.accentGold,
+    },
+    qtyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    qtyBtn: {
+      width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center",
+      backgroundColor: C.bgElevated, borderWidth: 1, borderColor: C.border,
+    },
+    qtyBtnGold: { backgroundColor: C.accentGold, borderColor: C.accentGold },
+    qtyText: { fontFamily: "Syne_700Bold", fontSize: 16, color: C.accentGold, minWidth: 20, textAlign: "center" },
+    bottomCart: {
+      position: "absolute", bottom: 0, left: 0, right: 0,
+      padding: 20, backgroundColor: C.bgPrimary,
+      borderTopWidth: 1, borderTopColor: C.border,
+    },
+    cartBtn: {
+      height: 58, borderRadius: 18, flexDirection: "row",
+      alignItems: "center", justifyContent: "space-between",
+      paddingHorizontal: 20, backgroundColor: C.accentGold,
+    },
+    cartBtnBadge: {
+      width: 32, height: 32, borderRadius: 10,
+      backgroundColor: "rgba(0,0,0,0.15)", alignItems: "center", justifyContent: "center",
+    },
+    cartBtnText: { fontFamily: "Syne_700Bold", fontSize: 18, color: C.bgPrimary },
+    cartBtnTotal: { fontFamily: "SpaceMono_400Regular", fontSize: 14, color: C.bgPrimary, opacity: 0.85 },
+  });
 
 export default function RestaurantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const restaurant = getRestaurantById(id);
-  const menuItems = getMenuForRestaurant(id);
-  const { itemCount, total, restaurantId } = useCart();
-  const [activeCategory, setActiveCategory] = useState("Populaires");
+  const { C } = useTheme();
+  const styles = useMemo(() => createStyles(C), [C]);
+  const { items: cartItems, addItem, removeItem } = useCart();
   const scrollY = useSharedValue(0);
 
-  const categories = restaurant?.categories ?? ["Populaires"];
+  const restaurant = RESTAURANTS.find((r) => r.id === id);
+  const menuItems = MENU_ITEMS.filter((m) => m.restaurantId === id);
 
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      scrollY.value = event.contentOffset.y;
-    },
+  const scrollHandler = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
   });
 
-  const heroStyle = useAnimatedStyle(() => {
-    const scale = interpolate(scrollY.value, [-100, 0], [1.3, 1], Extrapolation.CLAMP);
-    const translateY = interpolate(scrollY.value, [0, HERO_HEIGHT], [0, -HERO_HEIGHT * 0.5], Extrapolation.CLAMP);
-    return { transform: [{ scale }, { translateY }] };
-  });
+  const headerAnimStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 150], [1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: interpolate(scrollY.value, [0, 150], [0, -60], Extrapolation.CLAMP) }],
+  }));
 
-  const headerBgStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(scrollY.value, [HERO_HEIGHT - 80, HERO_HEIGHT - 20], [0, 1], Extrapolation.CLAMP);
-    return { opacity };
-  });
+  const backBtnTop = insets.top + 12;
+  const totalItemCount = cartItems.reduce((s, i) => s + i.quantity, 0);
+  const totalPrice = cartItems.reduce((s, i) => s + i.price * i.quantity, 0);
 
-  const filteredItems =
-    activeCategory === "Tout"
-      ? menuItems
-      : menuItems.filter((i) => i.category === activeCategory || (activeCategory === "Populaires" && i.isPopular));
+  const getItemQty = (itemId: string) => cartItems.find((i) => i.id === itemId)?.quantity ?? 0;
 
-  if (!restaurant) {
-    return (
-      <View style={[styles.container, { alignItems: "center", justifyContent: "center" }]}>
-        <Text style={{ color: Colors.wara.textPrimary }}>Restaurant introuvable</Text>
-      </View>
-    );
-  }
-
-  const showCartBar = itemCount > 0 && restaurantId === restaurant.id;
+  if (!restaurant) return null;
 
   return (
     <View style={styles.container}>
-      <Animated.View style={[styles.headerBg, headerBgStyle, { paddingTop: insets.top }]} />
-
-      <Pressable
-        onPress={() => router.back()}
-        style={[styles.backBtn, { top: insets.top + 12 }]}
+      <Animated.View
+        style={[
+          { position: "absolute", top: 0, left: 0, right: 0, height: HEADER_HEIGHT, zIndex: 1 },
+          headerAnimStyle,
+        ]}
       >
-        <Ionicons name="arrow-back" size={22} color={Colors.wara.textPrimary} />
+        <Image source={{ uri: restaurant.image }} style={styles.heroImage} resizeMode="cover" />
+        <LinearGradient
+          colors={["transparent", "transparent", C.bgPrimary]}
+          locations={[0, 0.55, 1]}
+          style={StyleSheet.absoluteFillObject}
+        />
+      </Animated.View>
+
+      <Pressable onPress={() => router.back()} style={[styles.backBtn, { top: backBtnTop, left: 20 }]}>
+        <Ionicons name="arrow-back" size={22} color="white" />
       </Pressable>
+
+      {totalItemCount > 0 && (
+        <Animated.View
+          entering={FadeInDown.springify()}
+          style={{
+            position: "absolute", top: backBtnTop, right: 20, zIndex: 30,
+            flexDirection: "row", alignItems: "center", gap: 8,
+            paddingHorizontal: 14, paddingVertical: 10, borderRadius: 22,
+            backgroundColor: C.accentGold,
+          }}
+        >
+          <View style={styles.cartBtnBadge}>
+            <Text style={{ fontFamily: "Syne_700Bold", fontSize: 13, color: C.bgPrimary }}>
+              {totalItemCount}
+            </Text>
+          </View>
+          <Ionicons name="cart" size={16} color={C.bgPrimary} />
+        </Animated.View>
+      )}
 
       <Animated.ScrollView
         onScroll={scrollHandler}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: showCartBar ? 100 : 40 }}
+        contentContainerStyle={{
+          paddingTop: HEADER_HEIGHT - 28,
+          paddingBottom: totalItemCount > 0 ? 140 : 80,
+        }}
+        contentInsetAdjustmentBehavior="automatic"
       >
-        <View style={{ height: HERO_HEIGHT, overflow: "hidden" }}>
-          <Animated.View style={[{ height: HERO_HEIGHT, width }, heroStyle]}>
-            <Image source={{ uri: restaurant.image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-            <LinearGradient
-              colors={["transparent", "rgba(15,26,20,0.9)"]}
-              style={StyleSheet.absoluteFill}
-              start={{ x: 0, y: 0.4 }}
-              end={{ x: 0, y: 1 }}
-            />
-          </Animated.View>
-          <View style={[styles.heroInfo, { bottom: 20 }]}>
-            <Text style={styles.restaurantTitle}>{restaurant.name}</Text>
-            <Text style={styles.restaurantSubtitle}>{restaurant.cuisine}</Text>
-          </View>
-        </View>
-
-        <View style={styles.infoStrip}>
-          <View style={styles.infoChip}>
-            <Ionicons name="star" size={14} color={Colors.wara.accentGold} />
-            <Text style={styles.infoChipText}>{restaurant.rating} ({restaurant.reviewCount})</Text>
-          </View>
-          <View style={styles.infoDivider} />
-          <View style={styles.infoChip}>
-            <Ionicons name="time-outline" size={14} color={Colors.wara.textSecondary} />
-            <Text style={styles.infoChipText}>{restaurant.deliveryTime}</Text>
-          </View>
-          <View style={styles.infoDivider} />
-          <View style={styles.infoChip}>
-            <Ionicons name="bicycle-outline" size={14} color={Colors.wara.textSecondary} />
-            <Text style={styles.infoChipText}>{formatFCFA(restaurant.deliveryFee)}</Text>
-          </View>
-        </View>
-
-        <View style={styles.minOrderNote}>
-          <Ionicons name="information-circle-outline" size={14} color={Colors.wara.textSecondary} />
-          <Text style={styles.minOrderText}>
-            Commande minimum: {formatFCFA(restaurant.minOrder)}
-          </Text>
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryTabs}
-        >
-          {["Tout", ...categories].map((cat) => (
-            <Pressable
-              key={cat}
-              onPress={() => {
-                setActiveCategory(cat);
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              }}
-              style={[styles.categoryTab, activeCategory === cat && styles.categoryTabActive]}
-            >
-              <Text style={[styles.categoryTabText, activeCategory === cat && styles.categoryTabTextActive]}>
-                {cat}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        <View style={styles.menuList}>
-          {filteredItems.length === 0 ? (
-            <View style={styles.emptyMenu}>
-              <Ionicons name="restaurant-outline" size={40} color={Colors.wara.textSecondary} />
-              <Text style={styles.emptyMenuText}>Aucun plat dans cette catégorie</Text>
+        <View style={styles.infoCard}>
+          <Text style={styles.name}>{restaurant.name}</Text>
+          <Text style={styles.cuisine}>{restaurant.cuisine}</Text>
+          <View style={styles.statsRow}>
+            <View style={styles.statChip}>
+              <Ionicons name="star" size={14} color={C.accentGold} />
+              <Text style={styles.statValue}>{restaurant.rating}</Text>
             </View>
-          ) : (
-            filteredItems.map((item, index) => (
-              <MenuItemCard
-                key={item.id}
-                item={item}
-                restaurantId={restaurant.id}
-                restaurantName={restaurant.name}
-                index={index}
-              />
-            ))
-          )}
+            <View style={styles.statChip}>
+              <Ionicons name="time-outline" size={14} color={C.textSecondary} />
+              <Text style={styles.statText}>{restaurant.deliveryTime}</Text>
+            </View>
+            <View style={styles.statChip}>
+              <Ionicons name="bicycle-outline" size={14} color={C.textSecondary} />
+              <Text style={styles.statText}>{formatFCFA(restaurant.deliveryFee)}</Text>
+            </View>
+            <View
+              style={[
+                styles.statChip,
+                {
+                  backgroundColor: restaurant.isOpen ? C.success + "20" : C.border + "40",
+                  borderColor: restaurant.isOpen ? C.success + "40" : C.border,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  fontFamily: "DMSans_700Bold", fontSize: 13,
+                  color: restaurant.isOpen ? C.success : C.textSecondary,
+                }}
+              >
+                {restaurant.isOpen ? "Ouvert" : "Fermé"}
+              </Text>
+            </View>
+          </View>
         </View>
+
+        <Text style={styles.menuTitle}>Menu</Text>
+
+        {menuItems.map((item, index) => {
+          const qty = getItemQty(item.id);
+          return (
+            <Animated.View key={item.id} entering={FadeInDown.delay(index * 60).springify()}>
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  addItem({
+                    id: item.id, name: item.name, price: item.price,
+                    restaurantId: item.restaurantId, restaurantName: restaurant.name,
+                  });
+                }}
+                style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.85 }]}
+              >
+                <Image source={{ uri: item.image }} style={styles.menuItemImage} resizeMode="cover" />
+                <View style={styles.menuItemInfo}>
+                  <Text style={styles.menuItemName}>{item.name}</Text>
+                  <Text style={styles.menuItemDesc} numberOfLines={2}>{item.description}</Text>
+                  <View style={styles.menuItemBottom}>
+                    <Text style={styles.menuItemPrice}>{formatFCFA(item.price)}</Text>
+                    {qty === 0 ? (
+                      <Pressable
+                        onPress={() => {
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          addItem({ id: item.id, name: item.name, price: item.price, restaurantId: item.restaurantId, restaurantName: restaurant.name });
+                        }}
+                        style={styles.addButtonInactive}
+                      >
+                        <Ionicons name="add" size={20} color={C.textPrimary} />
+                      </Pressable>
+                    ) : (
+                      <View style={styles.qtyRow}>
+                        <Pressable
+                          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); removeItem(item.id); }}
+                          style={styles.qtyBtn}
+                        >
+                          <Ionicons name="remove" size={16} color={C.textPrimary} />
+                        </Pressable>
+                        <Text style={styles.qtyText}>{qty}</Text>
+                        <Pressable
+                          onPress={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            addItem({ id: item.id, name: item.name, price: item.price, restaurantId: item.restaurantId, restaurantName: restaurant.name });
+                          }}
+                          style={[styles.qtyBtn, styles.qtyBtnGold]}
+                        >
+                          <Ionicons name="add" size={16} color={C.bgPrimary} />
+                        </Pressable>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </Pressable>
+            </Animated.View>
+          );
+        })}
       </Animated.ScrollView>
 
-      {showCartBar && (
-        <Pressable
-          onPress={() => router.push("/cart")}
-          style={[styles.cartBar, { bottom: insets.bottom + 16 }]}
+      {totalItemCount > 0 && (
+        <Animated.View
+          entering={FadeInDown.springify()}
+          style={[styles.bottomCart, { paddingBottom: insets.bottom + 12 }]}
         >
-          <LinearGradient
-            colors={[Colors.wara.accentGold, "#E8960A"]}
-            style={styles.cartBarGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
+          <Pressable
+            onPress={() => router.push("/cart")}
+            style={({ pressed }) => [styles.cartBtn, pressed && { opacity: 0.9 }]}
           >
-            <View style={styles.cartBadge}>
-              <Text style={styles.cartBadgeText}>{itemCount}</Text>
+            <View style={styles.cartBtnBadge}>
+              <Text style={styles.cartBtnText}>{totalItemCount}</Text>
             </View>
-            <Text style={styles.cartBarText}>Voir mon panier</Text>
-            <Text style={styles.cartBarTotal}>{formatFCFA(total)}</Text>
-          </LinearGradient>
-        </Pressable>
+            <Text style={styles.cartBtnText}>Voir mon panier</Text>
+            <Text style={styles.cartBtnTotal}>{formatFCFA(totalPrice)}</Text>
+          </Pressable>
+        </Animated.View>
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.wara.bgPrimary,
-  },
-  headerBg: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 90,
-    backgroundColor: Colors.wara.bgPrimary,
-    zIndex: 10,
-  },
-  backBtn: {
-    position: "absolute",
-    left: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(15,26,20,0.7)",
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 20,
-  },
-  heroInfo: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    gap: 4,
-  },
-  restaurantTitle: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 30,
-    color: Colors.wara.textPrimary,
-  },
-  restaurantSubtitle: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 15,
-    color: Colors.wara.textSecondary,
-  },
-  infoStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: Colors.wara.bgCard,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.wara.border,
-  },
-  infoChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    flex: 1,
-    justifyContent: "center",
-  },
-  infoChipText: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 13,
-    color: Colors.wara.textPrimary,
-  },
-  infoDivider: {
-    width: 1,
-    height: 20,
-    backgroundColor: Colors.wara.border,
-  },
-  minOrderNote: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: Colors.wara.bgPrimary,
-  },
-  minOrderText: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 13,
-    color: Colors.wara.textSecondary,
-  },
-  categoryTabs: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    gap: 8,
-  },
-  categoryTab: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: Colors.wara.bgCard,
-    borderWidth: 1,
-    borderColor: Colors.wara.border,
-  },
-  categoryTabActive: {
-    backgroundColor: Colors.wara.accentGold,
-    borderColor: Colors.wara.accentGold,
-  },
-  categoryTabText: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 14,
-    color: Colors.wara.textSecondary,
-  },
-  categoryTabTextActive: {
-    color: Colors.wara.bgPrimary,
-  },
-  menuList: {
-    paddingHorizontal: 20,
-    gap: 12,
-    paddingBottom: 12,
-  },
-  menuItemCard: {
-    flexDirection: "row",
-    backgroundColor: Colors.wara.bgCard,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.wara.border,
-    overflow: "hidden",
-    alignItems: "center",
-    gap: 12,
-    padding: 12,
-  },
-  menuItemInfo: {
-    flex: 1,
-  },
-  menuItemTexts: {
-    gap: 4,
-  },
-  itemPopularBadge: {
-    backgroundColor: Colors.wara.accentGold + "20",
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    alignSelf: "flex-start",
-  },
-  itemPopularText: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 10,
-    color: Colors.wara.accentGold,
-  },
-  menuItemName: {
-    fontFamily: "Syne_600SemiBold",
-    fontSize: 15,
-    color: Colors.wara.textPrimary,
-    lineHeight: 20,
-  },
-  menuItemDesc: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 12,
-    color: Colors.wara.textSecondary,
-    lineHeight: 17,
-  },
-  menuItemPrice: {
-    fontFamily: "SpaceMono_400Regular",
-    fontSize: 14,
-    color: Colors.wara.accentGold,
-    marginTop: 4,
-  },
-  menuItemRight: {
-    alignItems: "center",
-    gap: 8,
-  },
-  menuItemImage: {
-    width: 90,
-    height: 80,
-    borderRadius: 12,
-  },
-  addButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: Colors.wara.accentGold,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quantityControl: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: Colors.wara.bgElevated,
-    borderRadius: 10,
-    padding: 4,
-  },
-  qtyButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 7,
-    backgroundColor: Colors.wara.bgCard,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  qtyText: {
-    fontFamily: "SpaceMono_400Regular",
-    fontSize: 14,
-    color: Colors.wara.textPrimary,
-    minWidth: 20,
-    textAlign: "center",
-  },
-  emptyMenu: {
-    alignItems: "center",
-    paddingVertical: 48,
-    gap: 12,
-  },
-  emptyMenuText: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 16,
-    color: Colors.wara.textSecondary,
-    textAlign: "center",
-  },
-  cartBar: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    borderRadius: 16,
-    overflow: "hidden",
-  },
-  cartBarGradient: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    gap: 12,
-  },
-  cartBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: "rgba(15,26,20,0.3)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cartBadgeText: {
-    fontFamily: "Syne_700Bold",
-    fontSize: 14,
-    color: Colors.wara.bgPrimary,
-  },
-  cartBarText: {
-    flex: 1,
-    fontFamily: "Syne_700Bold",
-    fontSize: 16,
-    color: Colors.wara.bgPrimary,
-  },
-  cartBarTotal: {
-    fontFamily: "SpaceMono_400Regular",
-    fontSize: 14,
-    color: Colors.wara.bgPrimary,
-  },
-});

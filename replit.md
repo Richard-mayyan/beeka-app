@@ -10,11 +10,17 @@ WARA (meaning "lion" in Dioula) is a customer-facing super-app featuring:
 
 ## Design Identity
 
-**Aesthetic**: "Warm African Futurism" — dark mode only with:
+**Aesthetic**: "Warm African Futurism" — supports dark and light themes:
+
+**Dark theme** (default):
 - Background primary: #0F1A14 (deep forest night)
 - Accent: #F5A623 (saffron gold)
-- Accent secondary: #E8593A (warm terracotta)
 - Text: #F5F0E8 (warm white)
+
+**Light theme**:
+- Background primary: #F7F3EE (warm cream)
+- Accent: #C8831A (deeper saffron)
+- Text: #1A2E1F (deep forest green)
 
 **Fonts**: Syne (headings), DM Sans (body), Space Mono (prices/numbers)
 **Language**: French throughout (UI), with Moore & Dioula locale options
@@ -39,8 +45,17 @@ WARA (meaning "lion" in Dioula) is a customer-facing super-app featuring:
 - `app/cart.tsx` — Cart, payment, order placement
 - `app/tracking/[id].tsx` — Order tracking with livreur info
 
+## Theming
+
+- `src/context/ThemeContext.tsx` — ThemeProvider + `useTheme()` hook
+- `constants/colors.ts` exports `WARA_DARK` and `WARA_LIGHT` palettes + `WARAColors` type
+- All screens use `createStyles(C: WARAColors)` factory + `useMemo(() => createStyles(C), [C])` pattern
+- Theme toggle button in Profile tab → Apparence section
+- Theme preference persisted to AsyncStorage key `"wara_theme"`
+
 ## Context
 
+- `src/context/ThemeContext.tsx` — Dark/light theme, persisted to AsyncStorage
 - `src/context/UserContext.tsx` — Auth, onboarding, neighborhood
 - `src/context/CartContext.tsx` — Cart items, totals
 - `src/context/OrderContext.tsx` — Order history, placement

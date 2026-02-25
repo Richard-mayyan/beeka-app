@@ -4,7 +4,8 @@ import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
 import { BlurView } from "expo-blur";
 import { Platform, StyleSheet, View } from "react-native";
 import React from "react";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/src/context/ThemeContext";
+import { Ionicons } from "@expo/vector-icons";
 
 function NativeTabLayout() {
   return (
@@ -30,6 +31,7 @@ function NativeTabLayout() {
 }
 
 function ClassicTabLayout() {
+  const { C, isDark } = useTheme();
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
 
@@ -37,21 +39,25 @@ function ClassicTabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: Colors.wara.accentGold,
-        tabBarInactiveTintColor: Colors.wara.textSecondary,
+        tabBarActiveTintColor: C.accentGold,
+        tabBarInactiveTintColor: C.textSecondary,
         tabBarStyle: {
           position: "absolute",
-          backgroundColor: isIOS ? "transparent" : Colors.wara.bgCard,
+          backgroundColor: isIOS ? "transparent" : C.bgCard,
           borderTopWidth: isWeb ? 1 : 0,
-          borderTopColor: Colors.wara.border,
+          borderTopColor: C.border,
           elevation: 0,
           ...(isWeb ? { height: 84 } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (
-            <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
+            <BlurView
+              intensity={80}
+              tint={isDark ? "dark" : "light"}
+              style={StyleSheet.absoluteFill}
+            />
           ) : isWeb ? (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.wara.bgCard }]} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: C.bgCard }]} />
           ) : null,
         tabBarLabelStyle: {
           fontFamily: "DMSans_500Medium",
@@ -64,40 +70,36 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Accueil",
-          tabBarIcon: ({ color, size }) => {
-            const { Ionicons } = require("@expo/vector-icons");
-            return <Ionicons name="home-outline" size={size} color={color} />;
-          },
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="home-outline" size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="orders"
         options={{
           title: "Commandes",
-          tabBarIcon: ({ color, size }) => {
-            const { Ionicons } = require("@expo/vector-icons");
-            return <Ionicons name="receipt-outline" size={size} color={color} />;
-          },
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="receipt-outline" size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="send"
         options={{
           title: "Envoyer",
-          tabBarIcon: ({ color, size }) => {
-            const { Ionicons } = require("@expo/vector-icons");
-            return <Ionicons name="cube-outline" size={size} color={color} />;
-          },
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="cube-outline" size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: "Profil",
-          tabBarIcon: ({ color, size }) => {
-            const { Ionicons } = require("@expo/vector-icons");
-            return <Ionicons name="person-outline" size={size} color={color} />;
-          },
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person-outline" size={size} color={color} />
+          ),
         }}
       />
     </Tabs>
