@@ -1,14 +1,14 @@
 const WARA = {
-  bgPrimary: "#0F1A14",
-  bgCard: "#1A2E1F",
-  bgElevated: "#243329",
-  accentGold: "#F5A623",
-  accentTerracotta: "#E8593A",
-  textPrimary: "#F5F0E8",
-  textSecondary: "#9BA89E",
-  success: "#4CAF7D",
-  border: "#2D4035",
-  overlay: "rgba(15, 26, 20, 0.85)",
+  bgPrimary: "#080808",
+  bgCard: "#111111",
+  bgElevated: "#1A1A1A",
+  accentGold: "#870401",
+  accentTerracotta: "#B00504",
+  textPrimary: "#FFFFFF",
+  textSecondary: "#777777",
+  success: "#22C55E",
+  border: "#222222",
+  overlay: "rgba(8, 8, 8, 0.88)",
 };
 
 export default {

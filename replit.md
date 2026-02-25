@@ -1,20 +1,20 @@
-# WARA — West African Super-App
+# Deal-it — West African Delivery Super-App
 
-A production-grade React Native (Expo) mobile app for Burkina Faso, West Africa.
+A production-grade React Native (Expo) mobile app for Ouagadougou, Burkina Faso.
 
 ## Overview
 
-WARA (meaning "lion" in Dioula) is a customer-facing super-app featuring:
+Deal-it is a customer-facing super-app featuring:
 - Food delivery from local restaurants
 - Package courier service
 
 ## Design Identity
 
-**Aesthetic**: "Warm African Futurism" — dark mode only with:
-- Background primary: #0F1A14 (deep forest night)
-- Accent: #F5A623 (saffron gold)
-- Accent secondary: #E8593A (warm terracotta)
-- Text: #F5F0E8 (warm white)
+**Aesthetic**: Modern minimalist dark — black & white with deep red accent:
+- Background primary: #080808 (near black)
+- Card: #111111 / Elevated: #1A1A1A
+- Accent: #870401 (deep red)
+- Text: #FFFFFF / Muted: #777777
 
 **Fonts**: Syne (headings), DM Sans (body), Space Mono (prices/numbers)
 **Language**: French throughout (UI), with Moore & Dioula locale options

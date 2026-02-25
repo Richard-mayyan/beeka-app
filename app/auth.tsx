@@ -86,7 +86,7 @@ export default function AuthScreen() {
             </Pressable>
           )}
           <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>WARA</Text>
+            <Text style={styles.logoText}>DEAL-IT</Text>
           </View>
         </View>
 
