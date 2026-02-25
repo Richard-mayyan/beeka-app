@@ -99,7 +99,7 @@ export default function RootLayout() {
           <UserProvider>
             <CartProvider>
               <OrderProvider>
-                <StatusBar style="dark" />
+                <StatusBar style="light" />
                 <RootLayoutNav />
               </OrderProvider>
             </CartProvider>

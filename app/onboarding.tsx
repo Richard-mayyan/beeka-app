@@ -32,7 +32,7 @@ const SLIDES = [
     subtitle: "Commandez vos plats préférés auprès des meilleurs restaurants de Ouagadougou.",
     icon: "restaurant-outline" as const,
     iconLib: "Ionicons",
-    gradient: ["#E8F5EE", "#F0FAF5"] as const,
+    gradient: ["#1A3A2A", "#0F1A14"] as const,
     accentColor: Colors.wara.accentGold,
   },
   {
@@ -41,7 +41,7 @@ const SLIDES = [
     subtitle: "Confiez vos colis à nos livreurs de confiance. Rapide, sûr, fiable.",
     icon: "cube-outline" as const,
     iconLib: "Ionicons",
-    gradient: ["#FFF0E8", "#FFF8F0"] as const,
+    gradient: ["#2A1A0F", "#0F1A14"] as const,
     accentColor: Colors.wara.accentTerracotta,
   },
   {
@@ -50,7 +50,7 @@ const SLIDES = [
     subtitle: "Tracez chaque commande en direct. Votre livreur sous les yeux, à chaque instant.",
     icon: "location-outline" as const,
     iconLib: "Ionicons",
-    gradient: ["#E8F5EE", "#F0FAF5"] as const,
+    gradient: ["#0F2A1A", "#0F1A14"] as const,
     accentColor: Colors.wara.success,
   },
 ];
@@ -124,9 +124,9 @@ export default function OnboardingScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <Animated.View style={[styles.logoRow, logoStyle]}>
           <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>DEAL-IT</Text>
+            <Text style={styles.logoText}>WARA</Text>
           </View>
-          <Text style={styles.logoTagline}>Livraison rapide, partout</Text>
+          <Text style={styles.logoTagline}>La force du lion</Text>
         </Animated.View>
       </View>
 

@@ -162,7 +162,7 @@ export default function RestaurantScreen() {
 
       <Pressable
         onPress={() => router.back()}
-        style={[styles.backBtn, { top: insets.top + 12, backgroundColor: "rgba(246,246,246,0.88)" }]}
+        style={[styles.backBtn, { top: insets.top + 12 }]}
       >
         <Ionicons name="arrow-back" size={22} color={Colors.wara.textPrimary} />
       </Pressable>

@@ -70,7 +70,7 @@ export default function AuthScreen() {
     >
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <LinearGradient
-          colors={["#EAF5EE", "#F4FAF6"]}
+          colors={["#1A2E1F", "#0F1A14"]}
           style={StyleSheet.absoluteFill}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
@@ -86,7 +86,7 @@ export default function AuthScreen() {
             </Pressable>
           )}
           <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>DEAL-IT</Text>
+            <Text style={styles.logoText}>WARA</Text>
           </View>
         </View>
 

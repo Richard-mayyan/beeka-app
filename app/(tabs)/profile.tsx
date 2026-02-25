@@ -119,7 +119,7 @@ export default function ProfileScreen() {
             <Text style={styles.profilePhone}>{userPhone || "+226 70 00 00 00"}</Text>
             <View style={styles.memberBadge}>
               <Ionicons name="star" size={12} color={Colors.wara.accentGold} />
-              <Text style={styles.memberText}>Membre Deal-it</Text>
+              <Text style={styles.memberText}>Membre WARA</Text>
             </View>
           </View>
         </Animated.View>
