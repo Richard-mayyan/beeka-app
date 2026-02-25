@@ -1,0 +1,232 @@
+You are a senior full-stack engineer and world-class UI/UX designer.
+Build a React Native (Expo) mobile application — the CLIENT app of a super-app
+for Burkina Faso, West Africa, called "WARA" (meaning "lion" in Dioula — symbol of
+strength and local pride).
+
+This is the customer-facing app. Users can:
+1. Order food from local restaurants
+2. Request a package delivery (find a courier)
+
+The design must be WORLD-CLASS. Think Careem, Grab, or Glovo — but with a
+warm West African identity. Not generic. Not "AI slop". Distinctive, memorable,
+production-grade.
+
+---
+
+## 🎨 DESIGN DIRECTION
+
+**Aesthetic**: "Warm African Futurism" — modern and clean like a top-tier delivery app,
+but with soul. Think deep saffron/gold (#F5A623), rich earth tones, deep forest green,
+with bold typography and a warm dark mode as the primary theme.
+
+**Color Palette (CSS variables / theme tokens)**:
+- Background primary: #0F1A14 (deep forest night)
+- Background card: #1A2E1F (dark green card)
+- Accent primary: #F5A623 (saffron gold — main CTA color)
+- Accent secondary: #E8593A (warm terracotta)
+- Text primary: #F5F0E8 (warm white)
+- Text secondary: #9BA89E (muted sage)
+- Success: #4CAF7D
+- Surface elevated: #243329
+
+**Typography**:
+- Display/Headings: "Syne" (Google Font) — bold, geometric, modern
+- Body: "DM Sans" (Google Font) — clean, highly legible on mobile
+- Accent numbers/prices: "Space Mono" — for prices and distances (monospaced precision)
+
+**Motion & Interactions**:
+- Smooth tab bar transitions with spring animation
+- Cards animate in with staggered fade+slide on screen load
+- Add-to-cart button: satisfying scale pulse + color flash
+- Skeleton loading states (not spinners) for all data fetches
+- Haptic feedback on key interactions (Expo Haptics)
+- Pull-to-refresh with custom animation
+
+**Visual Details**:
+- Subtle grain texture overlay on hero sections
+- Gradient mesh backgrounds (not flat colors)
+- Cards with soft glowing border on hover/press
+- Custom tab bar with floating pill indicator
+- Map views with custom dark map style
+
+---
+
+## 📱 SCREENS TO BUILD
+
+### 1. Onboarding / Splash (3 slides)
+- Animated logo reveal (WARA with lion icon)
+- 3 feature highlights with lottie-style illustrations:
+  - "Food delivered fast" 
+  - "Send anything, anywhere in the city"
+  - "Track in real time"
+- CTA: "Get Started" → phone number input
+
+### 2. Auth Screen
+- Phone number input (with Burkina flag +226)
+- OTP verification (6 digits, auto-focus next field)
+- Clean, minimal — full screen with background texture
+
+### 3. Home Screen (Main Hub)
+**Top section**:
+- Greeting: "Bonjour, [Name] 👋"
+- Location selector: "Secteur 30, Ouagadougou ▾"
+- Search bar: "Que voulez-vous aujourd'hui ?"
+
+**Quick Actions (horizontal scroll, icon cards)**:
+- 🍽️ Restaurants
+- 📦 Envoyer un colis
+- 🛒 Courses rapides (coming soon — locked state)
+- 🚗 Voiture (coming soon — locked state)
+
+**Promo Banner**: Full-width card with gradient, "500 FCFA offerts sur votre 1ère commande"
+
+**Section: Restaurants proches**
+- Horizontal scroll of restaurant cards
+- Card contains: photo, name, cuisine type, rating (⭐ 4.8), delivery time (25 min), 
+  delivery fee (500 FCFA), "Populaire" badge on some
+
+**Section: Populaire en ce moment**
+- Vertical list of food items with photo, name, restaurant, price in FCFA
+
+### 4. Restaurant Detail Screen
+- Hero image with parallax scroll effect
+- Restaurant info: name, rating, delivery time, minimum order
+- Category tabs: "Tout", "Populaires", "Viandes", "Boissons", "Desserts"
+- Menu items grid/list with:
+  - Photo, name, description, price in FCFA
+  - + button with animation
+- Sticky bottom bar: "Voir mon panier (3 articles) — 4,500 FCFA →"
+
+### 5. Cart Screen
+- List of items with quantity controls (- item +)
+- Delivery address section
+- Order notes input
+- Price breakdown:
+  - Sous-total: X FCFA
+  - Livraison: 500 FCFA  
+  - Total: Y FCFA
+- Payment method: Orange Money / Moov Money / Cash
+- "Commander maintenant" CTA button (large, saffron gold)
+
+### 6. Order Tracking Screen
+- Live map (react-native-maps) showing:
+  - Restaurant pin
+  - Livreur pin (animated, moving)
+  - User's location pin
+- Status timeline (vertical stepper):
+  - ✅ Commande confirmée
+  - 🔄 En préparation (active)
+  - 🛵 Livreur en route
+  - 🏠 Livré
+- Livreur card at bottom: photo, name, rating, call button, chat button
+- Estimated time countdown
+
+### 7. Envoyer un colis Screen
+- "De" location input (pickup)
+- "À" location input (dropoff)
+- Package type selector: Petit colis / Moyen / Grand / Moto-taxi personne
+- Estimated price display (updates dynamically)
+- "Trouver un livreur" CTA
+- Brief livreur matching animation → show available livreur with ETA
+
+### 8. Orders History Screen
+- Tab: "En cours" / "Passées"
+- Order cards with status, date, items summary, total
+- "Recommander" quick action
+
+### 9. Profile Screen
+- Avatar with edit option
+- Name, phone number
+- Settings list:
+  - Adresses sauvegardées
+  - Moyens de paiement
+  - Notifications
+  - Langue (Français / Moore / Dioula)
+  - Aide & Support
+  - Déconnexion
+
+---
+
+## 🏗️ TECHNICAL ARCHITECTURE
+
+**Framework**: React Native with Expo SDK 51+
+**Navigation**: Expo Router (file-based routing)
+**State Management**: Zustand (lightweight, perfect for this)
+**Data Fetching**: TanStack Query (React Query) with mock data
+**Maps**: react-native-maps with Google Maps
+**Animations**: React Native Reanimated 3 + Moti
+**Icons**: Expo Vector Icons (MaterialCommunityIcons + Feather)
+**Storage**: AsyncStorage for auth tokens and cart persistence
+
+**Mock Data Layer**:
+Create a `/src/data/mock.ts` file with realistic Burkinabè data:
+- 8 restaurants with local names (Chez Fatou, Maquis du Coin, Pizza Wend-Kuni...)
+- Menu items with local dishes: Riz sauce arachide, Tô, Poulet braisé, Attiéké...
+- Prices in FCFA (realistic: 1,500 FCFA - 8,000 FCFA range)
+- Burkinabè neighborhoods: Secteur 15, Gounghin, Pissy, Tampouy, Zone du Bois...
+- Livreur names: Moussa, Abdoul, Rasmané, Fatimata...
+
+**Folder Structure**:
+```
+src/
+  app/                    # Expo Router screens
+    (tabs)/
+      index.tsx           # Home
+      orders.tsx          # Mes commandes  
+      profile.tsx         # Profil
+    restaurant/[id].tsx
+    cart.tsx
+    tracking/[id].tsx
+    send-package.tsx
+    onboarding.tsx
+    auth.tsx
+  components/
+    ui/                   # Base components (Button, Card, Badge...)
+    home/                 # Home screen components
+    restaurant/           # Restaurant screen components
+    tracking/             # Map & tracking components
+  stores/
+    cartStore.ts
+    userStore.ts
+    orderStore.ts
+  data/
+    mock.ts
+  theme/
+    colors.ts
+    typography.ts
+    spacing.ts
+  hooks/
+    useLocation.ts
+    useCart.ts
+```
+
+---
+
+## 💎 QUALITY BARS — NON-NEGOTIABLE
+
+1. **Every screen must be pixel-perfect** — no misaligned elements, consistent spacing (use 4px grid system)
+2. **All prices in FCFA** — format as "1 500 FCFA" (French formatting with space separator)  
+3. **French language throughout** — all UI text in French (Burkina Faso is francophone)
+4. **Dark mode only** for V1 — the warm dark theme is the brand identity
+5. **Loading states everywhere** — no blank screens, use skeleton components
+6. **Error states** — empty states with illustrated messages, not just plain text
+7. **Smooth 60fps animations** — use useNativeDriver: true everywhere
+8. **Bottom tab bar** must have: Accueil, Commandes, Envoyer, Profil
+9. **No placeholder gray boxes** — use realistic mock data and proper image placeholders with gradient overlays
+10. The app should feel like it could be submitted to the App Store TODAY
+
+---
+
+## 🚀 START HERE
+
+Begin with:
+1. Initialize Expo project with TypeScript
+2. Set up the theme system (colors, typography, spacing)
+3. Build the reusable UI component library (Button, Card, Badge, Avatar, SkeletonLoader)
+4. Build the Home screen first — it's the most complex and sets the visual standard
+5. Then build Restaurant Detail + Cart flow (the money-making flow)
+6. Then the Tracking screen
+7. Finally Onboarding + Auth + Send Package + Profile
+
+Make every design decision with intention. This app represents the future of 
+commerce in Burkina Faso. Make it legendary.
