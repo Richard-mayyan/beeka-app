@@ -140,7 +140,7 @@ export default function TrackingScreen() {
       >
         <View style={styles.mapPlaceholder}>
           <LinearGradient
-            colors={["#0F2A1A", "#1A3A2A"]}
+            colors={["#E0F0E8", "#EAF5EE"]}
             style={StyleSheet.absoluteFill}
           />
           <View style={styles.mapContent}>

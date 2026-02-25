@@ -329,7 +329,7 @@ const QUICK_ACTIONS = [
     id: "package",
     label: "Colis",
     icon: "cube-outline",
-    color: "#FFFFFF",
+    color: Colors.wara.textPrimary,
     comingSoon: false,
     onPress: () => router.push("/(tabs)/send"),
   },
@@ -395,7 +395,7 @@ export default function HomeScreen() {
       >
         <View style={{ paddingTop: topPadding }}>
           <LinearGradient
-            colors={["#1A0000", "#0D0000", Colors.wara.bgPrimary]}
+            colors={["#F5E5E5", "#FAF0F0", Colors.wara.bgPrimary]}
             locations={[0, 0.55, 1]}
             style={styles.heroGradient}
           >

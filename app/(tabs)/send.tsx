@@ -195,7 +195,7 @@ export default function SendScreen() {
               <Text style={styles.sectionTitle}>Estimation</Text>
               <View style={styles.priceCard}>
                 <LinearGradient
-                  colors={["#1A3A2A", "#243329"]}
+                  colors={["#E8F5EE", "#EEF5F0"]}
                   style={StyleSheet.absoluteFill}
                   borderRadius={16}
                 />

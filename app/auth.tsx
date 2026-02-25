@@ -70,7 +70,7 @@ export default function AuthScreen() {
     >
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <LinearGradient
-          colors={["#1A2E1F", "#0F1A14"]}
+          colors={["#EAF5EE", "#F4FAF6"]}
           style={StyleSheet.absoluteFill}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
