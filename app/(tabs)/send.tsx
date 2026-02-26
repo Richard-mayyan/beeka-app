@@ -234,8 +234,7 @@ export default function SendScreen() {
               <View style={styles.priceCard}>
                 <LinearGradient
                   colors={[C.bgCard, C.bgElevated]}
-                  style={StyleSheet.absoluteFill}
-                  borderRadius={16}
+                  style={[StyleSheet.absoluteFill, { borderRadius: 16 }]}
                 />
                 <View style={styles.priceRow}>
                   <Text style={styles.priceLabel}>Type de colis</Text>

@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedStyle,
   interpolate,
   Extrapolation,
+  SharedValue,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -54,7 +55,7 @@ function SlideItem({
 }: {
   item: (typeof SLIDES)[0];
   index: number;
-  scrollX: Animated.SharedValue<number>;
+  scrollX: SharedValue<number>;
   C: WARAColors;
 }) {
   const accentColor = C[item.accentKey] as string;

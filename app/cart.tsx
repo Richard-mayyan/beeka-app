@@ -101,7 +101,7 @@ export default function CartScreen() {
   const insets = useSafeAreaInsets();
   const { C } = useTheme();
   const styles = useMemo(() => createStyles(C), [C]);
-  const { items, addItem, removeItem, clearCart } = useCart();
+  const { items, addItem, removeItem, clearCart, restaurantId, restaurantName } = useCart();
   const { addOrder } = useOrders();
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [selectedPayment, setSelectedPayment] = useState("orange");
@@ -120,14 +120,12 @@ export default function CartScreen() {
     setIsOrdering(true);
     await new Promise((r) => setTimeout(r, 1500));
 
-    const restaurantName = items[0]?.restaurantName ?? "Restaurant";
     const orderId = addOrder({
-      restaurantName,
-      restaurantId: items[0]?.restaurantId ?? "1",
-      items: items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, price: i.price })),
+      restaurantName: restaurantName || "Restaurant",
+      restaurantId: restaurantId || "1",
+      items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
       total,
-      deliveryAddress,
-      paymentMethod: selectedPayment,
+      address: deliveryAddress,
       status: "confirmed",
     });
 
@@ -189,7 +187,7 @@ export default function CartScreen() {
                       <Ionicons name="remove" size={16} color={C.textPrimary} />
                     </Pressable>
                     <Text style={styles.qtyText}>{item.quantity}</Text>
-                    <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); addItem({ id: item.id, name: item.name, price: item.price, restaurantId: item.restaurantId, restaurantName: item.restaurantName }); }} style={[styles.qtyBtn, { backgroundColor: C.accentGold, borderColor: C.accentGold }]}>
+                    <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); addItem(item, restaurantId || '', restaurantName); }} style={[styles.qtyBtn, { backgroundColor: C.accentGold, borderColor: C.accentGold }]}>
                       <Ionicons name="add" size={16} color={C.bgPrimary} />
                     </Pressable>
                   </View>

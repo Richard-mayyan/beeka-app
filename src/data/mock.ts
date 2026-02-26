@@ -33,6 +33,7 @@ export interface Livreur {
   eta: string;
   phone: string;
   vehicle: string;
+  plate: string;
 }
 
 export interface Order {
@@ -318,6 +319,7 @@ export const LIVREURS: Livreur[] = [
     eta: "12 min",
     phone: "+226 70 12 34 56",
     vehicle: "Moto",
+    plate: "BF-1234-A",
   },
   {
     id: "l2",
@@ -327,6 +329,7 @@ export const LIVREURS: Livreur[] = [
     eta: "8 min",
     phone: "+226 76 98 76 54",
     vehicle: "Moto",
+    plate: "BF-5678-B",
   },
   {
     id: "l3",
@@ -336,6 +339,7 @@ export const LIVREURS: Livreur[] = [
     eta: "15 min",
     phone: "+226 65 43 21 09",
     vehicle: "Vélo",
+    plate: "BF-9012-C",
   },
   {
     id: "l4",
@@ -345,6 +349,7 @@ export const LIVREURS: Livreur[] = [
     eta: "10 min",
     phone: "+226 71 22 33 44",
     vehicle: "Moto",
+    plate: "BF-3456-D",
   },
 ];
 

@@ -222,10 +222,7 @@ export default function RestaurantScreen() {
               <Pressable
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  addItem({
-                    id: item.id, name: item.name, price: item.price,
-                    restaurantId: item.restaurantId, restaurantName: restaurant.name,
-                  });
+                  addItem(item, restaurant.id, restaurant.name);
                 }}
                 style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.85 }]}
               >
@@ -239,7 +236,7 @@ export default function RestaurantScreen() {
                       <Pressable
                         onPress={() => {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                          addItem({ id: item.id, name: item.name, price: item.price, restaurantId: item.restaurantId, restaurantName: restaurant.name });
+                          addItem(item, restaurant.id, restaurant.name);
                         }}
                         style={styles.addButtonInactive}
                       >
@@ -257,7 +254,7 @@ export default function RestaurantScreen() {
                         <Pressable
                           onPress={() => {
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                            addItem({ id: item.id, name: item.name, price: item.price, restaurantId: item.restaurantId, restaurantName: restaurant.name });
+                            addItem(item, restaurant.id, restaurant.name);
                           }}
                           style={[styles.qtyBtn, styles.qtyBtnGold]}
                         >

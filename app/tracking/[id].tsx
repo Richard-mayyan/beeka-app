@@ -263,8 +263,8 @@ export default function TrackingScreen() {
         <View style={styles.orderSummary}>
           <Text style={styles.summaryTitle}>Récapitulatif</Text>
           <View style={styles.summaryCard}>
-            {order.items.map((item) => (
-              <View key={item.id} style={styles.summaryRow}>
+            {order.items.map((item, idx) => (
+              <View key={`${item.name}-${idx}`} style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>{item.quantity}× {item.name}</Text>
                 <Text style={styles.summaryValue}>{formatFCFA(item.price * item.quantity)}</Text>
               </View>

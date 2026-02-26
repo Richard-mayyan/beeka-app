@@ -5,6 +5,8 @@ interface OrderContextValue {
   orders: Order[];
   activeOrder: Order | null;
   placeOrder: (order: Omit<Order, "id" | "date">) => Order;
+  addOrder: (order: Omit<Order, "id" | "date">) => string;
+  updateOrderStatus: (id: string, status: Order["status"]) => void;
   getOrderById: (id: string) => Order | undefined;
 }
 
@@ -28,10 +30,19 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     return newOrder;
   };
 
+  const addOrder = (orderData: Omit<Order, "id" | "date">): string => {
+    const order = placeOrder(orderData);
+    return order.id;
+  };
+
+  const updateOrderStatus = (id: string, status: Order["status"]) => {
+    setOrders((prev) => prev.map((o) => o.id === id ? { ...o, status } : o));
+  };
+
   const getOrderById = (id: string) => orders.find((o) => o.id === id);
 
   const value = useMemo(
-    () => ({ orders, activeOrder, placeOrder, getOrderById }),
+    () => ({ orders, activeOrder, placeOrder, addOrder, updateOrderStatus, getOrderById }),
     [orders, activeOrder]
   );
 
