@@ -1,10 +1,10 @@
-# WARA — West African Super-App
+# BéeKa — West African Super-App
 
 A production-grade React Native (Expo) mobile app for Burkina Faso, West Africa.
 
 ## Overview
 
-WARA (meaning "lion" in Dioula) is a customer-facing super-app featuring:
+BéeKa is a customer-facing super-app featuring:
 - Food delivery from local restaurants
 - Package courier service
 
@@ -52,6 +52,13 @@ WARA (meaning "lion" in Dioula) is a customer-facing super-app featuring:
 - All screens use `createStyles(C: WARAColors)` factory + `useMemo(() => createStyles(C), [C])` pattern
 - Theme toggle button in Profile tab → Apparence section
 - Theme preference persisted to AsyncStorage key `"wara_theme"`
+
+## App Config
+
+`constants/app.ts` is the single source of truth for the app name and branding:
+- `name` — display name shown throughout the UI
+- `tagline` — short tagline shown on the onboarding screen
+- `version`, `city`, `promoCode`, `memberLabel`
 
 ## Context
 

@@ -25,6 +25,7 @@ import * as Haptics from "expo-haptics";
 import { useUser } from "@/src/context/UserContext";
 import { useTheme } from "@/src/context/ThemeContext";
 import { WARAColors } from "@/constants/colors";
+import APP from "@/constants/app";
 import {
   RESTAURANTS,
   MENU_ITEMS,
@@ -382,7 +383,7 @@ export default function HomeScreen() {
               <View>
                 <Text style={styles.promoTitle}>1ère commande</Text>
                 <Text style={styles.promoSubtitle}>500 FCFA offerts</Text>
-                <Text style={styles.promoDesc}>avec le code WARA500</Text>
+                <Text style={styles.promoDesc}>avec le code {APP.promoCode}</Text>
               </View>
               <Ionicons name="gift" size={40} color="rgba(255,255,255,0.9)" />
             </View>

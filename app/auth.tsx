@@ -16,6 +16,7 @@ import * as Haptics from "expo-haptics";
 import { useUser } from "@/src/context/UserContext";
 import { useTheme } from "@/src/context/ThemeContext";
 import { WARAColors } from "@/constants/colors";
+import APP from "@/constants/app";
 import { Ionicons } from "@expo/vector-icons";
 
 type Step = "phone" | "otp" | "name";
@@ -147,7 +148,7 @@ export default function AuthScreen() {
             </Pressable>
           )}
           <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>WARA</Text>
+            <Text style={styles.logoText}>{APP.name}</Text>
           </View>
         </View>
 

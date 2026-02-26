@@ -1,11 +1,5 @@
 import React, { useState, useRef, useMemo } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  FlatList,
-} from "react-native";
+import { View, Text, StyleSheet, Pressable, FlatList } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
@@ -19,6 +13,7 @@ import * as Haptics from "expo-haptics";
 import { useUser } from "@/src/context/UserContext";
 import { useTheme } from "@/src/context/ThemeContext";
 import { WARAColors } from "@/constants/colors";
+import APP from "@/constants/app";
 import { Ionicons } from "@expo/vector-icons";
 import { Dimensions } from "react-native";
 
@@ -27,22 +22,25 @@ const { width } = Dimensions.get("window");
 const SLIDES = [
   {
     id: "1",
-    title: "La force du\nlion, chez vous",
-    subtitle: "Commandez vos plats préférés auprès des meilleurs restaurants de Ouagadougou.",
+    title: "Livraisons rapides\net fiables",
+    subtitle:
+      "Commandez vos plats préférés auprès des meilleurs restaurants de Ouagadougou.",
     icon: "restaurant-outline" as const,
     accentKey: "accentGold" as keyof WARAColors,
   },
   {
     id: "2",
     title: "Envoyez tout,\npartout en ville",
-    subtitle: "Confiez vos colis à nos livreurs de confiance. Rapide, sûr, fiable.",
+    subtitle:
+      "Confiez vos colis à nos livreurs de confiance. Rapide, sûr, fiable.",
     icon: "cube-outline" as const,
     accentKey: "accentTerracotta" as keyof WARAColors,
   },
   {
     id: "3",
     title: "Suivez en\ntemps réel",
-    subtitle: "Tracez chaque commande en direct. Votre livreur sous les yeux, à chaque instant.",
+    subtitle:
+      "Tracez chaque commande en direct. Votre livreur sous les yeux, à chaque instant.",
     icon: "location-outline" as const,
     accentKey: "success" as keyof WARAColors,
   },
@@ -54,7 +52,7 @@ function SlideItem({
   scrollX,
   C,
 }: {
-  item: typeof SLIDES[0];
+  item: (typeof SLIDES)[0];
   index: number;
   scrollX: Animated.SharedValue<number>;
   C: WARAColors;
@@ -62,21 +60,57 @@ function SlideItem({
   const accentColor = C[item.accentKey] as string;
 
   const animatedStyle = useAnimatedStyle(() => {
-    const inputRange = [(index - 1) * width, index * width, (index + 1) * width];
-    const opacity = interpolate(scrollX.value, inputRange, [0, 1, 0], Extrapolation.CLAMP);
-    const translateY = interpolate(scrollX.value, inputRange, [40, 0, 40], Extrapolation.CLAMP);
+    const inputRange = [
+      (index - 1) * width,
+      index * width,
+      (index + 1) * width,
+    ];
+    const opacity = interpolate(
+      scrollX.value,
+      inputRange,
+      [0, 1, 0],
+      Extrapolation.CLAMP,
+    );
+    const translateY = interpolate(
+      scrollX.value,
+      inputRange,
+      [40, 0, 40],
+      Extrapolation.CLAMP,
+    );
     return { opacity, transform: [{ translateY }] };
   });
 
   const iconAnimatedStyle = useAnimatedStyle(() => {
-    const inputRange = [(index - 1) * width, index * width, (index + 1) * width];
-    const scale = interpolate(scrollX.value, inputRange, [0.7, 1, 0.7], Extrapolation.CLAMP);
+    const inputRange = [
+      (index - 1) * width,
+      index * width,
+      (index + 1) * width,
+    ];
+    const scale = interpolate(
+      scrollX.value,
+      inputRange,
+      [0.7, 1, 0.7],
+      Extrapolation.CLAMP,
+    );
     return { transform: [{ scale }] };
   });
 
   return (
-    <View style={{ width, flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32 }}>
-      <Animated.View style={[{ alignItems: "center", justifyContent: "center", marginBottom: 48 }, iconAnimatedStyle]}>
+    <View
+      style={{
+        width,
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: 32,
+      }}
+    >
+      <Animated.View
+        style={[
+          { alignItems: "center", justifyContent: "center", marginBottom: 48 },
+          iconAnimatedStyle,
+        ]}
+      >
         <View
           style={{
             width: 160,
@@ -93,10 +127,27 @@ function SlideItem({
         </View>
       </Animated.View>
       <Animated.View style={[{ alignItems: "center", gap: 16 }, animatedStyle]}>
-        <Text style={{ fontFamily: "Syne_700Bold", fontSize: 36, color: C.textPrimary, textAlign: "center", lineHeight: 44 }}>
+        <Text
+          style={{
+            fontFamily: "Syne_700Bold",
+            fontSize: 36,
+            color: C.textPrimary,
+            textAlign: "center",
+            lineHeight: 44,
+          }}
+        >
           {item.title}
         </Text>
-        <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 16, color: C.textSecondary, textAlign: "center", lineHeight: 24, paddingHorizontal: 8 }}>
+        <Text
+          style={{
+            fontFamily: "DMSans_400Regular",
+            fontSize: 16,
+            color: C.textSecondary,
+            textAlign: "center",
+            lineHeight: 24,
+            paddingHorizontal: 8,
+          }}
+        >
           {item.subtitle}
         </Text>
       </Animated.View>
@@ -138,14 +189,43 @@ export default function OnboardingScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={{ alignItems: "center", paddingTop: insets.top + 24, paddingBottom: 16, gap: 6 }}>
-        <View style={{ backgroundColor: C.accentGold, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 12 }}>
-          <Text style={{ fontFamily: "Syne_800ExtraBold", fontSize: 32, color: C.bgPrimary, letterSpacing: 4 }}>
-            WARA
+      <View
+        style={{
+          alignItems: "center",
+          paddingTop: insets.top + 24,
+          paddingBottom: 16,
+          gap: 6,
+        }}
+      >
+        <View
+          style={{
+            backgroundColor: C.accentGold,
+            paddingHorizontal: 20,
+            paddingVertical: 8,
+            borderRadius: 12,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: "Syne_800ExtraBold",
+              fontSize: 32,
+              color: C.bgPrimary,
+              letterSpacing: 4,
+            }}
+          >
+            {APP.name}
           </Text>
         </View>
-        <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.textSecondary, letterSpacing: 1.5, textTransform: "uppercase" }}>
-          La force du lion
+        <Text
+          style={{
+            fontFamily: "DMSans_400Regular",
+            fontSize: 13,
+            color: C.textSecondary,
+            letterSpacing: 1.5,
+            textTransform: "uppercase",
+          }}
+        >
+          {APP.tagline}
         </Text>
       </View>
 
@@ -167,7 +247,14 @@ export default function OnboardingScreen() {
         )}
       />
 
-      <View style={{ paddingHorizontal: 32, paddingBottom: insets.bottom + 24, gap: 20, alignItems: "center" }}>
+      <View
+        style={{
+          paddingHorizontal: 32,
+          paddingBottom: insets.bottom + 24,
+          gap: 20,
+          alignItems: "center",
+        }}
+      >
         <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
           {SLIDES.map((_, i) => (
             <View
@@ -197,7 +284,15 @@ export default function OnboardingScreen() {
           })}
         >
           {isLast ? (
-            <Text style={{ fontFamily: "Syne_700Bold", fontSize: 18, color: C.bgPrimary }}>Commencer</Text>
+            <Text
+              style={{
+                fontFamily: "Syne_700Bold",
+                fontSize: 18,
+                color: C.bgPrimary,
+              }}
+            >
+              Commencer
+            </Text>
           ) : (
             <Ionicons name="arrow-forward" size={24} color={C.bgPrimary} />
           )}
@@ -205,7 +300,15 @@ export default function OnboardingScreen() {
 
         {!isLast && (
           <Pressable onPress={handleGetStarted} style={{ padding: 8 }}>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 15, color: C.textSecondary }}>Ignorer</Text>
+            <Text
+              style={{
+                fontFamily: "DMSans_400Regular",
+                fontSize: 15,
+                color: C.textSecondary,
+              }}
+            >
+              Ignorer
+            </Text>
           </Pressable>
         )}
       </View>

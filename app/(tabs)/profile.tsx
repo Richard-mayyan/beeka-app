@@ -16,6 +16,7 @@ import * as Haptics from "expo-haptics";
 import { useUser } from "@/src/context/UserContext";
 import { useTheme } from "@/src/context/ThemeContext";
 import { WARAColors } from "@/constants/colors";
+import APP from "@/constants/app";
 import { Ionicons } from "@expo/vector-icons";
 
 const LANGUAGES = [
@@ -151,7 +152,7 @@ export default function ProfileScreen() {
             <Text style={styles.profilePhone}>{userPhone || "+226 70 00 00 00"}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: C.accentGold + "15", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, alignSelf: "flex-start", marginTop: 4 }}>
               <Ionicons name="star" size={12} color={C.accentGold} />
-              <Text style={{ fontFamily: "DMSans_700Bold", fontSize: 11, color: C.accentGold }}>Membre WARA</Text>
+              <Text style={{ fontFamily: "DMSans_700Bold", fontSize: 11, color: C.accentGold }}>{APP.memberLabel}</Text>
             </View>
           </View>
         </Animated.View>
@@ -281,7 +282,7 @@ export default function ProfileScreen() {
         </Animated.View>
 
         <View style={{ alignItems: "center", paddingBottom: 24 }}>
-          <Text style={styles.versionText}>WARA v1.0.0 · Ouagadougou, Burkina Faso</Text>
+          <Text style={styles.versionText}>{APP.name} v{APP.version} · {APP.city}</Text>
         </View>
       </ScrollView>
     </View>
