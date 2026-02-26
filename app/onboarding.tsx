@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo } from "react";
-import { View, Text, StyleSheet, Pressable, FlatList } from "react-native";
+import { View, Text, StyleSheet, Pressable, FlatList, Image } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
@@ -197,25 +197,11 @@ export default function OnboardingScreen() {
           gap: 6,
         }}
       >
-        <View
-          style={{
-            backgroundColor: C.accentGold,
-            paddingHorizontal: 20,
-            paddingVertical: 8,
-            borderRadius: 12,
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: "Syne_800ExtraBold",
-              fontSize: 32,
-              color: C.bgPrimary,
-              letterSpacing: 4,
-            }}
-          >
-            {APP.name}
-          </Text>
-        </View>
+        <Image
+          source={require("@/assets/images/beeka-logo-transparent.png")}
+          style={{ width: 220, height: 72 }}
+          resizeMode="contain"
+        />
         <Text
           style={{
             fontFamily: "DMSans_400Regular",

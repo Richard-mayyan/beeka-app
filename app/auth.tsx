@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,7 +17,6 @@ import * as Haptics from "expo-haptics";
 import { useUser } from "@/src/context/UserContext";
 import { useTheme } from "@/src/context/ThemeContext";
 import { WARAColors } from "@/constants/colors";
-import APP from "@/constants/app";
 import { Ionicons } from "@expo/vector-icons";
 
 type Step = "phone" | "otp" | "name";
@@ -147,9 +147,11 @@ export default function AuthScreen() {
               <Ionicons name="arrow-back" size={24} color={C.textPrimary} />
             </Pressable>
           )}
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>{APP.name}</Text>
-          </View>
+          <Image
+            source={require("@/assets/images/beeka-logo-transparent.png")}
+            style={{ width: 160, height: 52 }}
+            resizeMode="contain"
+          />
         </View>
 
         <View style={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
